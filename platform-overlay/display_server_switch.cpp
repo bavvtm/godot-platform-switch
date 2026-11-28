@@ -215,6 +215,10 @@ void DisplayServerSwitch::virtual_keyboard_show(const String &p_existing_text, c
 	(void)p_cursor_start;
 	(void)p_cursor_end;
 
+	if (!nx::init_inline_keyboard(_on_inline_keyboard_event)) {
+		return;
+	}
+
 	{
 		MutexLock lock(inline_kbd_mutex);
 		inline_last_text = p_existing_text;
@@ -246,6 +250,7 @@ void DisplayServerSwitch::virtual_keyboard_show(const String &p_existing_text, c
 
 void DisplayServerSwitch::virtual_keyboard_hide() {
 	nx::hide_inline_keyboard();
+	nx::shutdown_inline_keyboard();
 }
 
 DisplayServer *DisplayServerSwitch::create_func(
@@ -533,8 +538,6 @@ DisplayServerSwitch::DisplayServerSwitch(const String &p_rendering_driver, Displ
 	hidInitializeTouchScreen();
 
 	Input::get_singleton()->set_event_dispatch_function(_dispatch_input_events);
-
-	nx::init_inline_keyboard(_on_inline_keyboard_event);
 
 	r_error = OK;
 }

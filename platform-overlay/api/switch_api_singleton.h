@@ -19,6 +19,11 @@ public:
 	    const String &p_guide, const String &p_initial,
 	    int p_max_len, int p_preset);
 
+	String get_active_user_id() const;
+	String get_active_user_nickname() const;
+	bool show_select_user(
+	    bool p_show_skip_button = false);
+
 	bool is_docked() const;
 	String get_firmware_version() const;
 

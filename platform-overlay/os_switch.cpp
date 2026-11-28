@@ -6,6 +6,7 @@
 #include "main/main.h"
 #include "display_server_switch.h"
 
+#include <cstdlib>
 #include <cstring>
 
 void OS_Switch::alert(const String &p_alert, const String &p_title) {
@@ -14,8 +15,21 @@ void OS_Switch::alert(const String &p_alert, const String &p_title) {
 	errorApplicationShow(&config);
 }
 
+void OS_Switch::_initialize_path() {
+	static String data_dir;
+	if (data_dir.is_empty()) {
+		data_dir = get_data_path();
+		nx::ensure_dir(data_dir.utf8().get_data());
+	}
+
+	// env
+	setenv("MESA_SHADER_CACHE_DIR", data_dir.utf8().get_data(), 1);
+}
+
 void OS_Switch::initialize() {
 	OS_Unix::initialize_core();
+
+	_initialize_path();
 }
 
 void OS_Switch::initialize_joypads() {
@@ -111,11 +125,15 @@ String OS_Switch::get_cache_path() const {
 }
 
 String OS_Switch::get_user_data_dir() const {
-	static String user_dir;
-	if (user_dir.is_empty()) {
-		user_dir = get_data_path();
-		nx::ensure_dir(user_dir.utf8().get_data());
+	char uid_buf[33] = { 0 };
+	String user_dir;
+	if (nx::get_active_user_uid(uid_buf, sizeof(uid_buf))) {
+		user_dir = get_data_path().path_join("profiles").path_join(String(uid_buf));
+	} else {
+		user_dir = get_data_path().path_join("profiles").path_join("default");
 	}
+	nx::ensure_dir(user_dir.utf8().get_data());
+
 	return user_dir;
 }
 

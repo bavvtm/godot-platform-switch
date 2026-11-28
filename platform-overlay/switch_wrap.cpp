@@ -486,4 +486,104 @@ void update_inline_keyboard() {
 #endif
 }
 
+#ifdef __SWITCH__
+static AccountUid s_active_uid = { 0 };
+static bool s_initial_user_checked = false;
+
+static void _check_preselected_user_once() {
+	if (s_initial_user_checked) {
+		return;
+	}
+	s_initial_user_checked = true;
+
+	if (R_SUCCEEDED(accountInitialize(AccountServiceType_Application))) {
+		AccountUid uid = { 0 };
+		if (R_SUCCEEDED(accountGetPreselectedUser(&uid)) && accountUidIsValid(&uid)) {
+			s_active_uid = uid;
+		}
+		accountExit();
+	}
+}
+#endif
+
+bool show_select_user(bool p_show_skip_button) {
+#ifdef __SWITCH__
+	_check_preselected_user_once();
+
+	if (R_FAILED(accountInitialize(AccountServiceType_Application))) {
+		TRACE("accountInitialize failed");
+		return false;
+	}
+
+	PselUserSelectionSettings settings;
+	memset(&settings, 0, sizeof(settings));
+	settings.is_skip_enabled = p_show_skip_button;
+
+	AccountUid chosen_uid = { 0 };
+	Result rc = pselShowUserSelector(&chosen_uid, &settings);
+	accountExit();
+
+	if (R_FAILED(rc)) {
+		TRACE("pselShowUserSelector failed: 0x%x", rc);
+		return false;
+	}
+
+	if (accountUidIsValid(&chosen_uid)) {
+		s_active_uid = chosen_uid;
+		return true;
+	}
+#else
+	(void)p_show_skip_button;
+#endif
+	return false;
+}
+
+bool get_active_user_uid(char *r_buf, size_t p_len) {
+	if (!r_buf || p_len < 33) {
+		return false;
+	}
+#ifdef __SWITCH__
+	_check_preselected_user_once();
+	if (accountUidIsValid(&s_active_uid)) {
+		snprintf(r_buf, p_len, "%016llx%016llx",
+		    (unsigned long long)s_active_uid.uid[0],
+		    (unsigned long long)s_active_uid.uid[1]);
+		return true;
+	}
+#endif
+	return false;
+}
+
+bool get_active_user_nickname(char *r_buf, size_t p_len) {
+	if (!r_buf || p_len == 0) {
+		return false;
+	}
+#ifdef __SWITCH__
+	_check_preselected_user_once();
+	if (!accountUidIsValid(&s_active_uid)) {
+		return false;
+	}
+
+	bool ok = false;
+	if (R_SUCCEEDED(accountInitialize(AccountServiceType_Application))) {
+		AccountProfile profile;
+		AccountProfileBase base;
+		memset(&base, 0, sizeof(base));
+
+		if (R_SUCCEEDED(accountGetProfile(&profile, s_active_uid))) {
+			if (R_SUCCEEDED(accountProfileGet(&profile, nullptr, &base))) {
+				snprintf(r_buf, p_len, "%s", base.nickname);
+				ok = true;
+			}
+			accountProfileClose(&profile);
+		}
+		accountExit();
+	}
+
+	return ok;
+#else
+	return false;
+#endif
+}
+
 } // namespace nx

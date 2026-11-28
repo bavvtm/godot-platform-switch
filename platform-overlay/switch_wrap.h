@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstddef>
-#include <cstdint> // Wajib di luar #ifdef __SWITCH__
+#include <cstdint>
 
 #ifdef __SWITCH__
 #define Mutex LibnxMutex
@@ -41,7 +41,7 @@ uint32_t hardware_type();
 bool is_oled_model();
 bool is_lite_model();
 
-bool is_docked(); // Tanpa const
+bool is_docked();
 
 void ensure_dir(const char *p_path);
 void init_file_logging_from_argv(const char *p_argv0);
@@ -49,7 +49,7 @@ void init_file_logging_from_argv(const char *p_argv0);
 int load_args_from_file(const char *p_argv0, char ***r_out_argv);
 int build_setup_args(int argc, char *argv[], char ***r_out_argv);
 
-uint64_t millis(); // Tanpa inline
+uint64_t millis();
 
 // virtual keyboard
 enum KeyboardPreset : int {
@@ -66,5 +66,10 @@ void shutdown_inline_keyboard();
 void show_inline_keyboard(const char *p_initial_text, uint32_t p_max_length, KeyboardPreset p_preset);
 void hide_inline_keyboard();
 void update_inline_keyboard();
+
+// applet user
+bool show_select_user(bool p_show_skip_button = false);
+bool get_active_user_uid(char *r_buf, size_t p_len);
+bool get_active_user_nickname(char *r_buf, size_t p_len);
 
 } // namespace nx

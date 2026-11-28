@@ -39,6 +39,11 @@ void SwitchAPI::_bind_methods() {
 	    DEFVAL(32),
 	    DEFVAL(nx::KEYBOARD_PRESET_DEFAULT));
 
+	ClassDB::bind_method(D_METHOD("get_active_user_id"), &SwitchAPI::get_active_user_id);
+	ClassDB::bind_method(D_METHOD("get_active_user_nickname"), &SwitchAPI::get_active_user_nickname);
+	ClassDB::bind_method(D_METHOD("show_select_user", "show_skip_button"), &SwitchAPI::show_select_user, DEFVAL(false));
+	ADD_SIGNAL(MethodInfo("user_changed", PropertyInfo(Variant::STRING, "user_id"), PropertyInfo(Variant::STRING, "nickname")));
+
 	ClassDB::bind_method(D_METHOD("is_docked"), &SwitchAPI::is_docked);
 	ClassDB::bind_method(D_METHOD("get_firmware_version"), &SwitchAPI::get_firmware_version);
 }
@@ -96,6 +101,38 @@ String SwitchAPI::show_keyboard(const String &p_header, const String &p_sub, con
 	}
 #endif
 	return p_initial;
+}
+
+bool SwitchAPI::show_select_user(bool p_show_skip_button) {
+#ifdef __SWITCH__
+	if (nx::show_select_user(p_show_skip_button)) {
+		emit_signal("user_changed", get_active_user_id(), get_active_user_nickname());
+		return true;
+	}
+#else
+	(void)p_show_skip_button;
+#endif
+	return false;
+}
+
+String SwitchAPI::get_active_user_id() const {
+#ifdef __SWITCH__
+	char buf[33] = { 0 };
+	if (nx::get_active_user_uid(buf, sizeof(buf))) {
+		return String(buf);
+	}
+#endif
+	return String();
+}
+
+String SwitchAPI::get_active_user_nickname() const {
+#ifdef __SWITCH__
+	char buf[64] = { 0 };
+	if (nx::get_active_user_nickname(buf, sizeof(buf))) {
+		return String::utf8(buf);
+	}
+#endif
+	return String();
 }
 
 bool SwitchAPI::is_docked() const {

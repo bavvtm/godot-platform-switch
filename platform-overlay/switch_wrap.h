@@ -68,4 +68,9 @@ void show_inline_keyboard(const char *p_initial_text, uint32_t p_max_length, Key
 void hide_inline_keyboard();
 void update_inline_keyboard();
 
+// applet user
+bool show_select_user(bool p_show_skip_button = false);
+bool get_active_user_uid(char *r_buf, size_t p_len);
+bool get_active_user_nickname(char *r_buf, size_t p_len);
+
 } // namespace nx

@@ -17,6 +17,8 @@ class OS_Switch : public OS_Unix {
 
 	String s_executable_path = "sdmc:/switch/godot/godot_game.nro";
 
+	void _initialize_path();
+
 protected:
 	virtual void initialize() override;
 	virtual void finalize() override;

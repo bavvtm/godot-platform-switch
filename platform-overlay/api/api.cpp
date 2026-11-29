@@ -5,10 +5,6 @@
 #include "core/object/class_db.h"
 #include "core/templates/vector.h"
 
-#ifdef __SWITCH__
-#include "../switch_wrap.h"
-#endif
-
 static SwitchAPI *switch_api_singleton = nullptr;
 
 void register_switch_api() {
@@ -28,6 +24,11 @@ void unregister_switch_api() {
 SwitchAPI *SwitchAPI::singleton = nullptr;
 
 void SwitchAPI::_bind_methods() {
+	BIND_ENUM_CONSTANT(nx::KEYBOARD_PRESET_DEFAULT);
+	BIND_ENUM_CONSTANT(nx::KEYBOARD_PRESET_PASSWORD);
+	BIND_ENUM_CONSTANT(nx::KEYBOARD_PRESET_USERNAME);
+	BIND_ENUM_CONSTANT(nx::KEYBOARD_PRESET_NUMPAD);
+
 	ClassDB::bind_method(
 	    D_METHOD("show_keyboard", "header_text", "sub_text", "guide_text", "initial_text", "max_length", "preset"),
 	    &SwitchAPI::show_keyboard,
@@ -36,7 +37,7 @@ void SwitchAPI::_bind_methods() {
 	    DEFVAL(""),
 	    DEFVAL(""),
 	    DEFVAL(32),
-	    DEFVAL(0));
+	    DEFVAL(nx::KEYBOARD_PRESET_DEFAULT));
 
 	ClassDB::bind_method(D_METHOD("get_active_user_id"), &SwitchAPI::get_active_user_id);
 	ClassDB::bind_method(D_METHOD("get_active_user_nickname"), &SwitchAPI::get_active_user_nickname);
@@ -47,7 +48,7 @@ void SwitchAPI::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_firmware_version"), &SwitchAPI::get_firmware_version);
 }
 
-String SwitchAPI::show_keyboard(const String &p_header, const String &p_sub, const String &p_guide, const String &p_initial, int p_max_len, int p_preset) {
+String SwitchAPI::show_keyboard(const String &p_header, const String &p_sub, const String &p_guide, const String &p_initial, int p_max_len, nx::KeyboardPreset p_preset) {
 #ifdef __SWITCH__
 	SwkbdConfig kbd;
 	Result rc = swkbdCreate(&kbd, 0);
@@ -57,17 +58,17 @@ String SwitchAPI::show_keyboard(const String &p_header, const String &p_sub, con
 	}
 
 	switch (p_preset) {
-		case 1: // Password
+		case nx::KEYBOARD_PRESET_PASSWORD:
 			swkbdConfigMakePresetPassword(&kbd);
 			break;
-		case 2: // UserName
+		case nx::KEYBOARD_PRESET_USERNAME:
 			swkbdConfigMakePresetUserName(&kbd);
 			break;
-		case 3: // NumPad
+		case nx::KEYBOARD_PRESET_NUMPAD:
 			swkbdConfigMakePresetDefault(&kbd);
 			swkbdConfigSetType(&kbd, SwkbdType_NumPad);
 			break;
-		default: // Default
+		default:
 			swkbdConfigMakePresetDefault(&kbd);
 			break;
 	}

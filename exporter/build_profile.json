@@ -4,6 +4,7 @@
     "ProjectSettings",
     "DirAccess",
     "FileAccess",
+    "Engine",
     "OS",
     "PCKPacker",
 

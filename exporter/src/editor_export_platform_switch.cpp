@@ -205,14 +205,15 @@ Error EditorExportPlatformSwitch::_pck_add_file(const String &p_path, const Pack
 		return OK;
 	}
 
-	// filter switch_exporter.gdextension from extension_list.cfg.
+	// dlopen is shimmed on switch; all GDExtensions must be statically linked via static-gdext.
+	// skip extension_list.cfg and .gdextension descriptors so runtime doesn't attempt dynamic loading.
 	PackedByteArray final_data = p_data;
 	if (p_path == "res://.godot/extension_list.cfg") {
 		String cfg_text = String::utf8((const char *)p_data.ptr(), p_data.size());
 		PackedStringArray lines = cfg_text.split("\n", false);
 		PackedStringArray filtered;
 		for (int i = 0; i < lines.size(); i++) {
-			if (!lines[i].contains("switch_exporter.gdextension")) {
+			if (!lines[i].contains(".gdextension")) {
 				filtered.push_back(lines[i]);
 			}
 		}

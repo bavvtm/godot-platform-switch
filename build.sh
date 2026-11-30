@@ -14,6 +14,7 @@ EXPORTER_SRC_DIR="${EXPORTER_SRC_DIR:-${ROOT_DIR}/exporter}"
 GODOT_CPP_SOURCE="${GODOT_CPP_SOURCE:-${BUILD_DIR}/godot-cpp}"
 GODOT_CPP_TARGET="${GODOT_CPP_TARGET:-template_debug}"
 ADDON_OUT_DIR="${ADDON_OUT_DIR:-${ROOT_DIR}/addons/switch_exporter}"
+GDEXT_MODULE_DIR="${GDEXT_MODULE_DIR:-${ROOT_DIR}/static-gdext}"
 JOBS=${JOBS:-$(nproc)}
 
 function clone_mesa() {
@@ -65,6 +66,9 @@ function clone_godot() {
   rm -rf "${GODOT_SOURCE}/platform/switch"
   ln -sfn "${GODOT_OVERLAY_DIR}" "${GODOT_SOURCE}/platform/switch"
 
+  rm -rf "${GODOT_SOURCE}/modules/static_gdext"
+  ln -sfn "${GDEXT_MODULE_DIR}" "${GODOT_SOURCE}/modules/static_gdext"
+
   return 0
 }
 
@@ -88,6 +92,7 @@ function build_godot() {
     use_lto=no \
     debug_symbols="${debug_symbols}" \
     mesa_sdk="${mesa_sdk}" \
+    static_ext_dir="${STATIC_EXT_DIR}" \
     object_dir="${obj_dir}" \
     -j"${JOBS}" || return 1
 
@@ -184,7 +189,7 @@ mkdir -p "${BUILD_DIR}"
 
 case "${1:-all}" in
   format)
-    find "${GODOT_OVERLAY_DIR}" "${EXPORTER_SRC_DIR}/src" -type f \( -name "*.cpp" -o -name "*.h" \) -exec clang-format -i {} +
+    find "${GODOT_OVERLAY_DIR}" "${EXPORTER_SRC_DIR}/src" "${GDEXT_MODULE_DIR}" -type f \( -name "*.cpp" -o -name "*.h" \) -exec clang-format -i {} +
     ;;
   mesa)
     clone_mesa || exit 1

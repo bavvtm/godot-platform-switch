@@ -27,3 +27,4 @@ __pycache__/
 .vscode/*
 !.vscode/tasks.json
 !.vscode/extensions.json
+static-gdext/register_types.cpp

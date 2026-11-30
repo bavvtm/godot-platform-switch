@@ -29,6 +29,18 @@ function clone_mesa() {
     chmod +x "${MESA_SOURCE}/"*.sh 2>/dev/null || true
   fi
 
+  if [[ -d "${MESA_OVERLAY_DIR}/patches" ]]; then
+    for patch_file in "${MESA_OVERLAY_DIR}/patches/"*.patch; do
+      [[ -f "${patch_file}" ]] || continue
+      if git -C "${MESA_SOURCE}" apply --reverse --check "${patch_file}" >/dev/null 2>&1; then
+        echo "Mesa patch already applied: $(basename "${patch_file}")"
+      else
+        echo "Applying Mesa patch: $(basename "${patch_file}")"
+        git -C "${MESA_SOURCE}" apply "${patch_file}" || return 1
+      fi
+    done
+  fi
+
   return 0
 }
 

@@ -1,0 +1,107 @@
+From a4539f9676981c78a6e1b5d5385e0064ca17820f Mon Sep 17 00:00:00 2001
+From: bavvtm <bavvtm@outlook.com>
+Date: Mon, 30 Nov 2026 17:59:18 +0700
+Subject: [PATCH] implement getrandom and basic linux syscall shims for rust
+ std
+
+---
+ src/nouveau/vulkan/rust_switch_stubs.c | 76 +++++++++++++++++++++++++-
+ 1 file changed, 74 insertions(+), 2 deletions(-)
+
+diff --git a/src/nouveau/vulkan/rust_switch_stubs.c b/src/nouveau/vulkan/rust_switch_stubs.c
+index 591ba0f69c2..c4e5da2b19a 100644
+--- a/src/nouveau/vulkan/rust_switch_stubs.c
++++ b/src/nouveau/vulkan/rust_switch_stubs.c
+@@ -12,6 +12,10 @@
+ #include <malloc.h>
+ #include <string.h>
+ #include <errno.h>
++#include <stdarg.h>
++#include <stdint.h>
++#include <time.h>
++#include <switch.h>
+ 
+ /* Bridge Linux errno access to newlib. */
+ int *__errno_location(void) {
+@@ -40,8 +44,76 @@ void *mmap64(void *addr, size_t len, int prot, int flags, int fd, long long off)
+ }
+ int munmap(void *addr, size_t len) { return -1; }
+ 
+-/* Linux syscalls are unsupported. */
+-long syscall(long num, ...) { return -1; }
++/* Call in HashMap::new() / RandomState in Rust std */
++ssize_t getrandom(void *buf, size_t buflen, unsigned int flags) {
++    (void)flags;
++    if (buf && buflen > 0) {
++        randomGet(buf, buflen);
++    }
++    return (ssize_t)buflen;
++}
++
++/* Bridge Linux syscalls needed by Rust std (getrandom, futex, clock_gettime, affinity) */
++long syscall(long num, ...) {
++    va_list args;
++    va_start(args, num);
++
++    switch (num) {
++        case 98: { /* SYS_futex (aarch64) */
++            uint32_t *uaddr = va_arg(args, uint32_t *);
++            int op = va_arg(args, int);
++            uint32_t val = va_arg(args, uint32_t);
++            va_end(args);
++
++            int cmd = op & 0x7f;
++            if (cmd == 0) { /* FUTEX_WAIT */
++                if (__atomic_load_n(uaddr, __ATOMIC_SEQ_CST) != val) {
++                    errno = EAGAIN;
++                    return -1;
++                }
++                svcSleepThread(10000ULL);
++                return 0;
++            } else if (cmd == 1 || cmd == 10) { /* FUTEX_WAKE */
++                return 1;
++            }
++            return 0;
++        }
++
++        case 113: { /* SYS_clock_gettime (aarch64) */
++            clockid_t clk_id = va_arg(args, clockid_t);
++            struct timespec *tp = va_arg(args, struct timespec *);
++            va_end(args);
++            return clock_gettime(clk_id, tp);
++        }
++
++        case 122: { /* SYS_sched_getaffinity (aarch64) */
++            pid_t pid = va_arg(args, pid_t);
++            size_t cpusetsize = va_arg(args, size_t);
++            uint8_t *mask = va_arg(args, uint8_t *);
++            va_end(args);
++            (void)pid;
++            if (mask && cpusetsize > 0) {
++                memset(mask, 0, cpusetsize);
++                mask[0] = 0x07; /* CPU 0, 1, 2 */
++            }
++            return 0;
++        }
++
++        case 278: { /* SYS_getrandom (aarch64) */
++            void *buf = va_arg(args, void *);
++            size_t buflen = va_arg(args, size_t);
++            unsigned int flags = va_arg(args, unsigned int);
++            va_end(args);
++            return getrandom(buf, buflen, flags);
++        }
++
++        default: {
++            va_end(args);
++            errno = ENOSYS;
++            return -1;
++        }
++    }
++}
+ 
+ int __xpg_strerror_r(int errnum, char *buf, size_t buflen) {
+     if (buf && buflen > 0) {
+-- 
+2.43.0
+

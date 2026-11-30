@@ -36,7 +36,7 @@ String OS_Switch::get_identifier() const {
 }
 
 String OS_Switch::get_name() const {
-	return "Nintendo Switch";
+	return "Switch";
 }
 
 String OS_Switch::get_distribution_name() const {

@@ -31,6 +31,11 @@ void OS_Switch::initialize_joypads() {
 	}
 }
 
+bool OS_Switch::_check_internal_feature_support(const String &p_feature) {
+	return p_feature == "switch" || p_feature == "nintendo_switch" ||
+	    p_feature == "switch_joypad" || p_feature == "switch_joypad_motion" || p_feature == "switch_joypad_rumble";
+}
+
 String OS_Switch::get_identifier() const {
 	return "nintendo_switch";
 }

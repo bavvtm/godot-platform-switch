@@ -26,7 +26,7 @@ protected:
 	virtual void delete_main_loop() override;
 	virtual void set_main_loop(MainLoop *p_main_loop) override;
 
-	virtual bool _check_internal_feature_support(const String &p_feature) override { return false; }
+	virtual bool _check_internal_feature_support(const String &p_feature) override;
 
 public:
 	virtual String get_identifier() const override;

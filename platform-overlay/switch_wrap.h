@@ -63,6 +63,7 @@ using InlineKeyboardCb = void (*)(const char *p_text, bool p_submitted, bool p_c
 
 bool init_inline_keyboard(InlineKeyboardCb p_callback);
 void shutdown_inline_keyboard();
+bool is_inline_keyboard_visible();
 void show_inline_keyboard(const char *p_initial_text, uint32_t p_max_length, KeyboardPreset p_preset);
 void hide_inline_keyboard();
 void update_inline_keyboard();

@@ -406,6 +406,14 @@ void shutdown_inline_keyboard() {
 #endif
 }
 
+bool is_inline_keyboard_visible() {
+#ifdef __SWITCH__
+	return s_kbd_inline_visible || s_kbd_inline_pending_appear;
+#else
+	return false;
+#endif
+}
+
 static void _do_inline_appear(const SwkbdAppearArg &p_arg) {
 #ifdef __SWITCH__
 	swkbdInlineAppear(&s_kbd_inline, &p_arg);

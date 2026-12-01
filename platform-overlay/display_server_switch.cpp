@@ -104,39 +104,48 @@ static Ref<InputEventKey> _make_key_event(Key p_keycode, char32_t p_unicode, boo
 }
 
 void DisplayServerSwitch::process_events() {
-	HidTouchScreenState state = {};
-	if (hidGetTouchScreenStates(&state, 1)) {
-		const float scale_x = (float)main_window.size.x / 1280.0f;
-		const float scale_y = (float)main_window.size.y / 720.0f;
-		bool current_active[nx::MAX_TOUCH_POINTS] = {};
-
-		for (s32 i = 0; i < state.count; i++) {
-			const HidTouchState &t = state.touches[i];
-			if (t.finger_id >= nx::MAX_TOUCH_POINTS) {
-				continue;
-			}
-
-			current_active[t.finger_id] = true;
-			Vector2 pos(t.x * scale_x, t.y * scale_y);
-			if (t.finger_id == 0) {
-				last_mouse_position = Point2i(pos.x, pos.y);
-			}
-
-			if (!touch_points[t.finger_id].active) {
-				touch_points[t.finger_id].active = true;
-				touch_points[t.finger_id].pos = pos;
-				Input::get_singleton()->parse_input_event(_make_touch_event(t.finger_id, pos, true));
-			} else if (touch_points[t.finger_id].pos != pos) {
-				Vector2 rel = pos - touch_points[t.finger_id].pos;
-				touch_points[t.finger_id].pos = pos;
-				Input::get_singleton()->parse_input_event(_make_drag_event(t.finger_id, pos, rel));
-			}
-		}
-
+	if (nx::is_inline_keyboard_visible()) {
 		for (u32 id = 0; id < nx::MAX_TOUCH_POINTS; id++) {
-			if (touch_points[id].active && !current_active[id]) {
+			if (touch_points[id].active) {
 				touch_points[id].active = false;
 				Input::get_singleton()->parse_input_event(_make_touch_event(id, touch_points[id].pos, false));
+			}
+		}
+	} else {
+		HidTouchScreenState state = {};
+		if (hidGetTouchScreenStates(&state, 1)) {
+			const float scale_x = (float)main_window.size.x / 1280.0f;
+			const float scale_y = (float)main_window.size.y / 720.0f;
+			bool current_active[nx::MAX_TOUCH_POINTS] = {};
+
+			for (s32 i = 0; i < state.count; i++) {
+				const HidTouchState &t = state.touches[i];
+				if (t.finger_id >= nx::MAX_TOUCH_POINTS) {
+					continue;
+				}
+
+				current_active[t.finger_id] = true;
+				Vector2 pos(t.x * scale_x, t.y * scale_y);
+				if (t.finger_id == 0) {
+					last_mouse_position = Point2i(pos.x, pos.y);
+				}
+
+				if (!touch_points[t.finger_id].active) {
+					touch_points[t.finger_id].active = true;
+					touch_points[t.finger_id].pos = pos;
+					Input::get_singleton()->parse_input_event(_make_touch_event(t.finger_id, pos, true));
+				} else if (touch_points[t.finger_id].pos != pos) {
+					Vector2 rel = pos - touch_points[t.finger_id].pos;
+					touch_points[t.finger_id].pos = pos;
+					Input::get_singleton()->parse_input_event(_make_drag_event(t.finger_id, pos, rel));
+				}
+			}
+
+			for (u32 id = 0; id < nx::MAX_TOUCH_POINTS; id++) {
+				if (touch_points[id].active && !current_active[id]) {
+					touch_points[id].active = false;
+					Input::get_singleton()->parse_input_event(_make_touch_event(id, touch_points[id].pos, false));
+				}
 			}
 		}
 	}
@@ -208,6 +217,19 @@ void DisplayServerSwitch::_process_inline_keyboard() {
 		input->parse_input_event(_make_key_event(Key::NONE, c, false, true));
 		input->parse_input_event(_make_key_event(Key::NONE, c, false, false));
 	}
+
+	bool do_submit = false;
+	{
+		MutexLock lock(inline_kbd_mutex);
+		if (inline_pending_submit) {
+			do_submit = true;
+			inline_pending_submit = false;
+		}
+	}
+	if (do_submit) {
+		input->parse_input_event(_make_key_event(Key::ENTER, 0, false, true));
+		input->parse_input_event(_make_key_event(Key::ENTER, 0, false, false));
+	}
 }
 
 void DisplayServerSwitch::virtual_keyboard_show(const String &p_existing_text, const Rect2 &p_screen_rect, DisplayServerEnums::VirtualKeyboardType p_type, int p_max_length, int p_cursor_start, int p_cursor_end) {
@@ -251,6 +273,14 @@ void DisplayServerSwitch::virtual_keyboard_show(const String &p_existing_text, c
 void DisplayServerSwitch::virtual_keyboard_hide() {
 	nx::hide_inline_keyboard();
 	nx::shutdown_inline_keyboard();
+}
+
+int DisplayServerSwitch::virtual_keyboard_get_height() const {
+	if (nx::is_inline_keyboard_visible()) {
+		// ~55% screen y
+		return (int)(main_window.size.y * 0.55f);
+	}
+	return 0;
 }
 
 DisplayServer *DisplayServerSwitch::create_func(

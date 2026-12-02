@@ -12,7 +12,6 @@ MESA_SOURCE="${MESA_SOURCE:-${BUILD_DIR}/mesa}"
 MESA_BUILD_TYPE="${MESA_BUILD_TYPE:-debug}"
 EXPORTER_SRC_DIR="${EXPORTER_SRC_DIR:-${ROOT_DIR}/exporter}"
 GODOT_CPP_SOURCE="${GODOT_CPP_SOURCE:-${BUILD_DIR}/godot-cpp}"
-GODOT_CPP_TARGET="${GODOT_CPP_TARGET:-template_debug}"
 ADDON_OUT_DIR="${ADDON_OUT_DIR:-${ROOT_DIR}/addons/switch_exporter}"
 GDEXT_MODULE_DIR="${GDEXT_MODULE_DIR:-${ROOT_DIR}/static-gdext}"
 JOBS=${JOBS:-$(nproc)}
@@ -119,11 +118,13 @@ function clone_godot_cpp() {
 }
 
 function build_exporter() {
+  local target=$1
+
   mkdir -p "${ADDON_OUT_DIR}"
 
   python3 -m SCons -C "${EXPORTER_SRC_DIR}" \
     platform=linux \
-    target="${GODOT_CPP_TARGET}" \
+    target="template_${target}" \
     godot_cpp_dir="${GODOT_CPP_SOURCE}" \
     addon_dir="${ADDON_OUT_DIR}" \
     -j"${JOBS}" || return 1
@@ -131,7 +132,7 @@ function build_exporter() {
   if command -v x86_64-w64-mingw32-g++ >/dev/null 2>&1; then
     python3 -m SCons -C "${EXPORTER_SRC_DIR}" \
       platform=windows \
-      target="${GODOT_CPP_TARGET}" \
+      target="template_${target}" \
       use_mingw=yes \
       use_static_cpp=yes \
       godot_cpp_dir="${GODOT_CPP_SOURCE}" \
@@ -159,6 +160,12 @@ function make_zip() {
 
   if [ -f "${BUILD_DIR}/release" ]; then
     mv -f "${BUILD_DIR}/release" "${ADDON_OUT_DIR}/templates/release"
+  fi
+	
+  if [ ! -f "${ADDON_OUT_DIR}/libswitch_exporter.linux.template_debug.x86_64.so" ] && \
+     [ ! -f "${ADDON_OUT_DIR}/libswitch_exporter.windows.template_debug.x86_64.dll" ]; then
+    echo "Error: Exporter shared libraries (.so / .dll) not found in ${ADDON_OUT_DIR}!"
+    return 1
   fi
 
   if [ ! -f "${ADDON_OUT_DIR}/libswitch_exporter.linux.template_release.x86_64.so" ] && \
@@ -203,7 +210,9 @@ case "${1:-all}" in
     ;;
   exporter)
     clone_godot_cpp || exit 1
-    build_exporter || exit 1
+    for t in "${GODOT_TARGETS[@]}"; do
+      build_exporter "$t" || exit 1
+    done
     ;;
   all|*)
     clone_mesa || exit 1
@@ -212,8 +221,8 @@ case "${1:-all}" in
     build_mesa || exit 1
     for t in "${GODOT_TARGETS[@]}"; do
       build_godot "$t" || exit 1
+      build_exporter "$t" || exit 1
     done
-    build_exporter || exit 1
     make_zip || exit 1
     ;;
 esac

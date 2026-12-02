@@ -192,22 +192,15 @@ bool EditorExportPlatformSwitch::_can_export(const Ref<EditorExportPreset> &p_pr
 	return _has_valid_export_configuration(p_preset, p_debug);
 }
 
-Error EditorExportPlatformSwitch::_pck_add_file(const String &p_path, const PackedByteArray &p_data,
-    int32_t p_file_index, int32_t p_total_files,
-    const PackedStringArray &p_enc_include_filters,
-    const PackedStringArray &p_enc_exclude_filters,
-    const PackedByteArray &p_key) {
-	if (active_packer.is_null()) {
-		return ERR_UNCONFIGURED;
-	}
-
+PackedByteArray EditorExportPlatformSwitch::_filter_export_entry(const String &p_path, const PackedByteArray &p_data, bool &r_skip) const {
+	r_skip = false;
 	if (p_path.begins_with(String(SwitchUtils::EXPORTER_DIR) + "/")) {
-		return OK;
+		r_skip = true;
+		return PackedByteArray();
 	}
 
 	// dlopen is shimmed on switch; all GDExtensions must be statically linked via static-gdext.
 	// skip extension_list.cfg and .gdextension descriptors so runtime doesn't attempt dynamic loading.
-	PackedByteArray final_data = p_data;
 	if (p_path == "res://.godot/extension_list.cfg") {
 		String cfg_text = String::utf8((const char *)p_data.ptr(), p_data.size());
 		PackedStringArray lines = cfg_text.split("\n", false);
@@ -219,10 +212,29 @@ Error EditorExportPlatformSwitch::_pck_add_file(const String &p_path, const Pack
 		}
 
 		if (filtered.is_empty()) {
-			return OK;
+			r_skip = true;
+			return PackedByteArray();
 		}
 
-		final_data = (String("\n").join(filtered) + "\n").to_utf8_buffer();
+		return (String("\n").join(filtered) + "\n").to_utf8_buffer();
+	}
+
+	return p_data;
+}
+
+Error EditorExportPlatformSwitch::_pck_add_file(const String &p_path, const PackedByteArray &p_data,
+    int32_t p_file_index, int32_t p_total_files,
+    const PackedStringArray &p_enc_include_filters,
+    const PackedStringArray &p_enc_exclude_filters,
+    const PackedByteArray &p_key) {
+	if (active_packer.is_null()) {
+		return ERR_UNCONFIGURED;
+	}
+
+	bool skip = false;
+	PackedByteArray final_data = _filter_export_entry(p_path, p_data, skip);
+	if (skip) {
+		return OK;
 	}
 
 	String tmp_file = ProjectSettings::get_singleton()->globalize_path("res://.godot/switch_pck_entry.tmp");
@@ -243,31 +255,105 @@ Error EditorExportPlatformSwitch::_pck_add_file(const String &p_path, const Pack
 	return err;
 }
 
-void EditorExportPlatformSwitch::_bind_methods() {
-	ClassDB::bind_method(D_METHOD("_pck_add_file", "path", "data", "file_index", "total_files", "enc_include_filters", "enc_exclude_filters", "key"), &EditorExportPlatformSwitch::_pck_add_file);
-}
-
-Error EditorExportPlatformSwitch::_prepare_romfs(const String &p_src_romfs, const String &p_staging_romfs, const String &p_fused_pck) {
-	DirAccess::make_dir_recursive_absolute(p_staging_romfs);
-
-	String splash_src = p_src_romfs.path_join("applet_splash.rgba.z");
-	if (FileAccess::file_exists(splash_src)) {
-		Error err = DirAccess::copy_absolute(splash_src, p_staging_romfs.path_join("applet_splash.rgba.z"));
-		if (err != OK) {
-			UtilityFunctions::push_error("Failed to copy applet splash: ", splash_src);
-			return err;
-		}
+Error EditorExportPlatformSwitch::_romfs_add_file(const String &p_path, const PackedByteArray &p_data,
+    int32_t p_file_index, int32_t p_total_files,
+    const PackedStringArray &p_enc_include_filters,
+    const PackedStringArray &p_enc_exclude_filters,
+    const PackedByteArray &p_key) {
+	if (active_romfs_dir.is_empty()) {
+		return ERR_UNCONFIGURED;
 	}
 
-	if (!p_fused_pck.is_empty()) {
-		Error err = DirAccess::copy_absolute(p_fused_pck, p_staging_romfs.path_join("game.pck"));
-		if (err != OK) {
-			UtilityFunctions::push_error("Failed to copy fused PCK to romfs: ", p_fused_pck);
-			return err;
+	bool skip = false;
+	PackedByteArray final_data = _filter_export_entry(p_path, p_data, skip);
+	if (skip) {
+		return OK;
+	}
+
+	String rel_path = p_path.trim_prefix("res://");
+	String out_file = active_romfs_dir.path_join(rel_path);
+	DirAccess::make_dir_recursive_absolute(out_file.get_base_dir());
+
+	Ref<FileAccess> f = FileAccess::open(out_file, FileAccess::WRITE);
+	if (f.is_null()) {
+		UtilityFunctions::push_error("Failed to write unpacked RomFS file: ", out_file);
+		return ERR_FILE_CANT_WRITE;
+	}
+
+	f->store_buffer(final_data);
+	f.unref();
+	return OK;
+}
+
+void EditorExportPlatformSwitch::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("_pck_add_file", "path", "data", "file_index", "total_files", "enc_include_filters", "enc_exclude_filters", "key"), &EditorExportPlatformSwitch::_pck_add_file);
+	ClassDB::bind_method(D_METHOD("_romfs_add_file", "path", "data", "file_index", "total_files", "enc_include_filters", "enc_exclude_filters", "key"), &EditorExportPlatformSwitch::_romfs_add_file);
+}
+
+static Error _copy_dir_recursive(const String &p_src_dir, const String &p_dst_dir) {
+	if (!DirAccess::dir_exists_absolute(p_src_dir)) {
+		return OK;
+	}
+
+	DirAccess::make_dir_recursive_absolute(p_dst_dir);
+	Ref<DirAccess> dir = DirAccess::open(p_src_dir);
+	if (dir.is_null()) {
+		return ERR_CANT_OPEN;
+	}
+
+	dir->list_dir_begin();
+	String name = dir->get_next();
+	while (!name.is_empty()) {
+		if (name != "." && name != "..") {
+			String src_item = p_src_dir.path_join(name);
+			String dst_item = p_dst_dir.path_join(name);
+			if (dir->current_is_dir()) {
+				Error err = _copy_dir_recursive(src_item, dst_item);
+				if (err != OK) {
+					dir->list_dir_end();
+					return err;
+				}
+			} else if (!name.ends_with(".import")) {
+				Error err = DirAccess::copy_absolute(src_item, dst_item);
+				if (err != OK) {
+					dir->list_dir_end();
+					return err;
+				}
+			}
 		}
+		name = dir->get_next();
+	}
+	dir->list_dir_end();
+	return OK;
+}
+
+Error EditorExportPlatformSwitch::_prepare_romfs(const String &p_src_romfs, const String &p_staging_romfs) {
+	DirAccess::make_dir_recursive_absolute(p_staging_romfs);
+	String addon_romfs = ProjectSettings::get_singleton()->globalize_path(String(SwitchUtils::EXPORTER_DIR).path_join("romfs"));
+
+	Error err = _copy_dir_recursive(addon_romfs, p_staging_romfs);
+	if (err != OK) {
+		UtilityFunctions::push_error("Failed to copy addon romfs from: ", addon_romfs);
+		return err;
+	}
+
+	err = _copy_dir_recursive(p_src_romfs, p_staging_romfs);
+	if (err != OK) {
+		UtilityFunctions::push_error("Failed to copy project romfs from: ", p_src_romfs);
+		return err;
 	}
 
 	return OK;
+}
+
+Error EditorExportPlatformSwitch::_populate_unpacked_romfs(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_staging_romfs) {
+	active_romfs_dir = p_staging_romfs;
+	Error export_err = export_project_files(p_preset, p_debug, Callable(this, "_romfs_add_file"));
+	active_romfs_dir = "";
+	if (export_err != OK) {
+		UtilityFunctions::push_error("Failed to export project files to unpacked RomFS: ", export_err);
+	}
+	return export_err;
 }
 
 Error EditorExportPlatformSwitch::_generate_nacp_for_preset(const Ref<EditorExportPreset> &p_preset, const String &p_out_nacp) {
@@ -345,6 +431,8 @@ Error EditorExportPlatformSwitch::_build_pck(const Ref<EditorExportPreset> &p_pr
 }
 
 Error EditorExportPlatformSwitch::_export_fail(Error p_err) {
+	active_packer.unref();
+	active_romfs_dir = "";
 	SwitchUtils::cleanup_switch_tmp();
 	SwitchUtils::ensure_tmp_dir();
 	return p_err;
@@ -363,15 +451,14 @@ Error EditorExportPlatformSwitch::_export_project(const Ref<EditorExportPreset> 
 
 	bool debug_mode = p_preset->get("binary_format/debug_mode");
 	bool embed_pck = p_preset->get("binary_format/embed_pck");
-	String fused_pck;
+
+	Error err = _prepare_romfs(ps->globalize_path("res://romfs"), romfs_dir);
+	if (err != OK) return _export_fail(err);
+
 	if (embed_pck) {
-		fused_pck = tmp_dir.path_join("game.pck");
-		Error err = _build_pck(p_preset, debug_mode, fused_pck);
+		err = _populate_unpacked_romfs(p_preset, debug_mode, romfs_dir);
 		if (err != OK) return _export_fail(err);
 	}
-
-	Error err = _prepare_romfs(ps->globalize_path("res://romfs"), romfs_dir, fused_pck);
-	if (err != OK) return _export_fail(err);
 
 	err = _generate_nacp_for_preset(p_preset, nacp_path);
 	if (err != OK) return _export_fail(err);

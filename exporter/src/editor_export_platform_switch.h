@@ -20,6 +20,7 @@ class EditorExportPlatformSwitch : public EditorExportPlatformExtension {
 
 private:
 	Ref<PCKPacker> active_packer;
+	String active_romfs_dir;
 
 	Ref<ImageTexture> logo;
 	Ref<ImageTexture> run_icon;
@@ -31,7 +32,9 @@ private:
 		return v.is_empty() ? p_fallback : v;
 	}
 
-	Error _prepare_romfs(const String &p_src_romfs, const String &p_staging_romfs, const String &p_fused_pck);
+	PackedByteArray _filter_export_entry(const String &p_path, const PackedByteArray &p_data, bool &r_skip) const;
+	Error _prepare_romfs(const String &p_src_romfs, const String &p_staging_romfs);
+	Error _populate_unpacked_romfs(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_staging_romfs);
 	Error _generate_nacp_for_preset(const Ref<EditorExportPreset> &p_preset, const String &p_out_nacp);
 	Error _convert_preset_icon(const Ref<EditorExportPreset> &p_preset, const String &p_out_jpg, bool &r_has_icon);
 	Error _write_separate_pck(const Ref<EditorExportPreset> &p_preset, bool p_debug, const String &p_nro_path);
@@ -39,6 +42,12 @@ private:
 	Error _export_fail(Error p_err);
 
 	Error _pck_add_file(const String &p_path, const PackedByteArray &p_data,
+	    int32_t p_file_index, int32_t p_total_files,
+	    const PackedStringArray &p_enc_include_filters,
+	    const PackedStringArray &p_enc_exclude_filters,
+	    const PackedByteArray &p_key);
+
+	Error _romfs_add_file(const String &p_path, const PackedByteArray &p_data,
 	    int32_t p_file_index, int32_t p_total_files,
 	    const PackedStringArray &p_enc_include_filters,
 	    const PackedStringArray &p_enc_exclude_filters,

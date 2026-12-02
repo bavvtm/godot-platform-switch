@@ -225,9 +225,13 @@ int build_setup_args(int argc, char *argv[], char ***r_out_argv) {
 	int file_argc = load_args_from_file(arg0, &file_argv);
 
 	bool has_custom_pack = _has_arg(cli_argv, cli_argc, "--main-pack") || _has_arg(file_argv, file_argc, "--main-pack");
-	bool use_fused_pck = (!has_custom_pack && !_has_external_pck(arg0) && access("romfs:/game.pck", F_OK) == 0);
+	bool has_custom_path = _has_arg(cli_argv, cli_argc, "--path") || _has_arg(file_argv, file_argc, "--path");
+	bool external_pck = _has_external_pck(arg0);
 
-	int total = cli_argc + file_argc + (use_fused_pck ? 2 : 0);
+	bool use_embedded_romfs = (!has_custom_pack && !has_custom_path && !external_pck &&
+	    (access("romfs:/project.binary", F_OK) == 0 || access("romfs:/project.godot", F_OK) == 0));
+
+	int total = cli_argc + file_argc + (use_embedded_romfs ? 2 : 0);
 	if (total == 0) {
 		*r_out_argv = nullptr;
 		return 0;
@@ -242,9 +246,12 @@ int build_setup_args(int argc, char *argv[], char ***r_out_argv) {
 	for (int i = 0; i < file_argc; i++) {
 		out[idx++] = file_argv[i];
 	}
-	if (use_fused_pck) {
-		out[idx++] = strdup("--main-pack");
-		out[idx++] = strdup("romfs:/game.pck");
+	if (use_embedded_romfs) {
+#ifdef __SWITCH__
+		chdir("romfs:/");
+#endif
+		out[idx++] = strdup("--path");
+		out[idx++] = strdup(".");
 	}
 
 	free(file_argv);

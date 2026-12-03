@@ -11,11 +11,11 @@
 extern "C" {
 #endif
 
-// override libnx default 128 KB thread stack size with 2 MB to prevent
-// stack overflows during recursive godot operations (e.g., threaded scene loading).
+// override thread stack size with 2 MB to prevent stack overflows during
+// recursive godot operations (e.g., threaded scene loading).
 int __real___syscall_thread_create(void **thread, void *(*func)(void *), void *arg, void *stack_addr, size_t stack_size);
 int __wrap___syscall_thread_create(void **thread, void *(*func)(void *), void *arg, void *stack_addr, size_t stack_size) {
-	if (stack_size < 2 * 1024 * 1024) {
+	if (stack_addr == NULL && stack_size < 2 * 1024 * 1024) {
 		stack_size = 2 * 1024 * 1024;
 	}
 	return __real___syscall_thread_create(thread, func, arg, stack_addr, stack_size);

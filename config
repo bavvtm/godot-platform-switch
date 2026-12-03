@@ -17,7 +17,7 @@ GODOT_CPP_REF="10.0.0-stable"
 
 # Mesa Source
 MESA_REPO="https://github.com/danfromtico/mesa-switch.git"
-MESA_REF="0ff52079ca9e9e837ed27eb95a8d239f439a1864"
+MESA_REF="4a04094393d9e0521cf30c377086e339767c3a0f"
 
 # Mesa build type (default: debug)
 MESA_BUILD_TYPE="release"

@@ -12,7 +12,6 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE}")" && pwd)"
 source "${ROOT_DIR}/config"
 
 $SUDO apt-get update
-$SUDO apt-get update
 $SUDO apt-get install -y --no-install-recommends \
   build-essential cmake ninja-build pkg-config \
   flex bison curl zip git ca-certificates \
@@ -31,23 +30,37 @@ $SUDO rm -rf /var/lib/apt/lists/*
 
 pip3 install --user --break-system-packages meson mako scons pillow
 
-# install rust ---
-
+#install rustup and set up nightly toolchain
 if ! command -v rustup >/dev/null 2>&1; then
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain nightly
-  # shellcheck disable=SC1091
-  source "${HOME}/.cargo/env"
 fi
+[ -f "${HOME}/.cargo/env" ] && source "${HOME}/.cargo/env"
 rustup target add aarch64-unknown-linux-gnu
 rustup component add rust-src
 command -v bindgen >/dev/null 2>&1 || cargo install bindgen-cli
 command -v cbindgen >/dev/null 2>&1 || cargo install cbindgen
 
-sudo dkp-pacman -Syu --noconfirm \
+if $SUDO dkp-pacman -Q switch-mesa >/dev/null 2>&1; then
+  $SUDO dkp-pacman -Rdd --noconfirm switch-mesa
+fi
+if $SUDO dkp-pacman -Q switch-libdrm_nouveau >/dev/null 2>&1; then
+  $SUDO dkp-pacman -Rdd --noconfirm switch-libdrm_nouveau
+fi
+$SUDO dkp-pacman -Syu --noconfirm \
   switch-dev \
   switch-pkg-config \
   switch-zlib \
   switch-libzstd \
   switch-libexpat
+
+# ensure devkitpro environment variables are set in .bashrc
+if ! grep -q "DEVKITA64" "${HOME}/.bashrc" 2>/dev/null; then
+  cat << 'EOF' >> "${HOME}/.bashrc"
+
+export DEVKITPRO=/opt/devkitpro
+export DEVKITA64=/opt/devkitpro/devkitA64
+export PATH="$DEVKITA64/bin:$DEVKITPRO/tools/bin:$HOME/.cargo/bin:$PATH"
+EOF
+fi
 
 echo "Setup completed successfully!"

@@ -137,13 +137,19 @@ PackedStringArray EditorExportPlatformSwitch::_get_platform_features() const {
 	features.push_back("switch");
 	features.push_back("console");
 	features.push_back("arm64");
+	features.push_back("astc");
+	features.push_back("bptc");
+	features.push_back("s3tc");
 	return features;
 }
 
 PackedStringArray EditorExportPlatformSwitch::_get_preset_features(const Ref<EditorExportPreset> &p_preset) const {
 	PackedStringArray features;
 	features.push_back("switch");
+	features.push_back("console");
 	features.push_back("arm64");
+	features.push_back("astc");
+	features.push_back("bptc");
 	features.push_back("s3tc");
 	return features;
 }

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="SwitchAPI" inherits="Object" api_type="extension" xmlns:xsi="http://w3.org" xsi:noNamespaceSchemaLocation="https://githubusercontent.com">
+	<brief_description>
+		Singleton providing access to Nintendo Switch native system features and applets.
+	</brief_description>
+	<description>
+		[b]SwitchAPI[/b] is a global singleton exposed to GDScript and C# that wraps Nintendo Switch hardware and system functionalities (via [code]libnx[/code]). It allows games to query system state (like a firmware version), manage user profiles, and invoke native system applets like the software keyboard and user selector.
+		[b]Note:[/b] On non-Switch platforms (such as desktop editor builds), methods will safely return fallback or empty values without performing native actions.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_active_user_id" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the unique 128-bit user ID (UID) of the currently active Nintendo Switch user account as a 32-character hexadecimal string.
+				If no user has been selected or preselected yet, returns an empty [String].
+			</description>
+		</method>
+		<method name="get_active_user_nickname" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the display nickname of the currently active Nintendo Switch user account.
+				If no user is active or the profile cannot be retrieved, returns an empty [String].
+			</description>
+		</method>
+		<method name="get_firmware_version" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the current Nintendo Switch system firmware version string (e.g., [code]"23.0.1"[/code]).
+				Returns an empty [String] if called on non-Switch platforms or if the system version query fails.
+			</description>
+		</method>
+		<method name="is_docked" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if the Nintendo Switch console is currently connected to the dock (Console mode), or [code]false[/code] if it is in Handheld mode.
+				Always returns [code]false[/code] on non-Switch platforms.
+			</description>
+		</method>
+		<method name="show_keyboard">
+			<return type="String" />
+			<param index="0" name="header_text" type="String" default="&quot;&quot;" />
+			<param index="1" name="sub_text" type="String" default="&quot;&quot;" />
+			<param index="2" name="guide_text" type="String" default="&quot;&quot;" />
+			<param index="3" name="initial_text" type="String" default="&quot;&quot;" />
+			<param index="4" name="max_length" type="int" default="32" />
+			<param index="5" name="preset" type="int" enum="SwitchAPI.KeyboardPreset" default="0" />
+			<description>
+				Opens the native Nintendo Switch modal software keyboard ([code]Swkbd[/code]) and blocks until the user submits or cancels input.
+				- [param header_text]: Primary title text shown above the input field.
+				- [param sub_text]: Secondary subtitle text shown below the header.
+				- [param guide_text]: Placeholder hint text displayed inside the input box when empty.
+				- [param initial_text]: Pre-filled text when the keyboard opens.
+				- [param max_length]: Maximum allowed character length (clamped between [code]1[/code] and [code]500[/code]).
+				- [param preset]: Keyboard layout and validation preset (see [enum KeyboardPreset]).
+				Returns the entered text if confirmed, or falls back to [param initial_text] if canceled or run on a non-Switch platform.
+			</description>
+		</method>
+		<method name="show_select_user">
+			<return type="bool" />
+			<param index="0" name="show_skip_button" type="bool" default="false" />
+			<description>
+				Opens the native Nintendo Switch account selection applet ([code]psel[/code]), allowing the player to choose a user profile.
+				If [param show_skip_button] is [code]true[/code], the user is allowed to skip account selection.
+				Returns [code]true[/code] if a valid user was selected (which also updates the active user and emits [signal user_changed]), or [code]false[/code] if canceled, skipped, or called on non-Switch platforms.
+				[b]Note:[/b] When running via an NSP forwarder, the NRO forwarder configuration must have user/profile selection enabled to work properly.
+			</description>
+		</method>
+	</methods>
+	<signals>
+		<signal name="user_changed">
+			<param index="0" name="user_id" type="String" />
+			<param index="1" name="nickname" type="String" />
+			<description>
+				Emitted when a new user profile is successfully chosen via [method show_select_user]. Provides the selected user's 32-character hex [param user_id] and display [param nickname].
+			</description>
+		</signal>
+	</signals>
+	<constants>
+		<constant name="KEYBOARD_PRESET_DEFAULT" value="0" enum="KeyboardPreset">
+			Standard full QWERTY software keyboard layout.
+		</constant>
+		<constant name="KEYBOARD_PRESET_PASSWORD" value="1" enum="KeyboardPreset">
+			Software keyboard layout configured for password entry.
+		</constant>
+		<constant name="KEYBOARD_PRESET_USERNAME" value="2" enum="KeyboardPreset">
+			Software keyboard layout for entering user names or profile nicknames.
+		</constant>
+		<constant name="KEYBOARD_PRESET_NUMPAD" value="3" enum="KeyboardPreset">
+			Numeric keypad layout restricted to numbers only.
+		</constant>
+	</constants>
+</class>

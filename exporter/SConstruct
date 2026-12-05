@@ -30,6 +30,10 @@ env = SConscript(os.path.join(godot_cpp_dir, "SConstruct"), exports=sconscript_e
 env.Append(CPPPATH=["src/"])
 sources = Glob("src/*.cpp")
 
+if env["target"] in ["editor", "template_debug"]:
+  doc_data = env.GodotCPPDocData("src/doc_data.gen.cpp", source=Glob("doc_classes/*.xml"))
+  sources.append(doc_data)
+
 def generate_logo_header(target, source, env):
   try:
     from PIL import Image

@@ -16,6 +16,7 @@
 *.pck
 *.zip
 *.rgba.z
+*.gen.cpp
 *.gen.h
 template_release
 template_debug

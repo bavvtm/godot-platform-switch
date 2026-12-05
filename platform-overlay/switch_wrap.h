@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstddef>
-#include <cstdint> // Wajib di luar #ifdef __SWITCH__
+#include <cstdint>
 
 #ifdef __SWITCH__
 #define Mutex LibnxMutex
@@ -41,7 +41,7 @@ uint32_t hardware_type();
 bool is_oled_model();
 bool is_lite_model();
 
-bool is_docked(); // Tanpa const
+bool is_docked();
 
 void ensure_dir(const char *p_path);
 void init_file_logging_from_argv(const char *p_argv0);
@@ -49,7 +49,7 @@ void init_file_logging_from_argv(const char *p_argv0);
 int load_args_from_file(const char *p_argv0, char ***r_out_argv);
 int build_setup_args(int argc, char *argv[], char ***r_out_argv);
 
-uint64_t millis(); // Tanpa inline
+uint64_t millis();
 
 // virtual keyboard
 enum KeyboardPreset : int {

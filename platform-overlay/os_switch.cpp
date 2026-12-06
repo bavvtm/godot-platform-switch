@@ -122,24 +122,15 @@ String OS_Switch::get_data_path() const {
 }
 
 String OS_Switch::get_config_path() const {
-	return get_app_data_dir().path_join("config");
+	return get_data_path();
 }
 
 String OS_Switch::get_cache_path() const {
-	return get_app_data_dir().path_join("cache");
+	return get_data_path();
 }
 
 String OS_Switch::get_user_data_dir() const {
-	char uid_buf[33] = { 0 };
-	String user_dir;
-	if (nx::get_active_user_uid(uid_buf, sizeof(uid_buf))) {
-		user_dir = get_data_path().path_join("profiles").path_join(String(uid_buf));
-	} else {
-		user_dir = get_data_path().path_join("profiles").path_join("default");
-	}
-	nx::ensure_dir(user_dir.utf8().get_data());
-
-	return user_dir;
+	return get_data_path();
 }
 
 Error OS_Switch::get_entropy(uint8_t *r_buffer, int p_bytes) {

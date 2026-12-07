@@ -334,6 +334,12 @@ void DisplayServerSwitch::window_set_vsync_mode(DisplayServerEnums::VSyncMode p_
 
 	vsync_mode = p_vsync_mode;
 
+#ifdef RD_ENABLED
+	if (rendering_context) {
+		rendering_context->window_set_vsync_mode(p_window, p_vsync_mode);
+	}
+#endif
+
 #ifdef GLES3_ENABLED
 	if (gl_manager) {
 		gl_manager->set_vsync_mode(p_vsync_mode, p_window);

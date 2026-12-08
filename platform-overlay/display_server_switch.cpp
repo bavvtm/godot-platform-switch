@@ -301,7 +301,13 @@ DisplayServer *DisplayServerSwitch::create_func(
 	(void)p_screen;
 	(void)p_context;
 	(void)p_parent_window;
-	return memnew(DisplayServerSwitch(p_rendering_driver, p_vsync_mode, r_error));
+	DisplayServer *ds = memnew(DisplayServerSwitch(p_rendering_driver, p_vsync_mode, r_error));
+	if (r_error != OK) {
+		memdelete(ds);
+		return nullptr;
+	}
+
+	return ds;
 }
 
 Vector<String> DisplayServerSwitch::get_rendering_drivers_func() {

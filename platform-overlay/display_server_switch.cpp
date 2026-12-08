@@ -450,6 +450,7 @@ void DisplayServerSwitch::window_set_size(const Size2i p_size, DisplayServerEnum
 		rendering_context->window_create(DisplayServerEnums::MAIN_WINDOW_ID, &wpd);
 #endif
 		rendering_device->screen_create(DisplayServerEnums::MAIN_WINDOW_ID);
+		window_set_vsync_mode(vsync_mode, DisplayServerEnums::MAIN_WINDOW_ID);
 	}
 #endif
 

@@ -21,3 +21,6 @@ MESA_REF="4a04094393d9e0521cf30c377086e339767c3a0f"
 
 # Mesa build type (default: debug)
 MESA_BUILD_TYPE="release"
+
+# Static GDExtension dir
+STATIC_EXT_DIR=""

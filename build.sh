@@ -91,7 +91,7 @@ function build_godot() {
     use_lto=no \
     debug_symbols="${debug_symbols}" \
     mesa_sdk="${mesa_sdk}" \
-    static_ext_dir="${STATIC_EXT_DIR}" \
+    static_ext_dir="${STATIC_EXT_DIR:-}" \
     object_dir="${obj_dir}" \
     -j"${JOBS}" || return 1
 

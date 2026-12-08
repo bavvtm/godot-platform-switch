@@ -14,7 +14,35 @@
 #define FB_WIDTH 1280
 #define FB_HEIGHT 720
 
+#if defined(__SWITCH__) && defined(DEBUG_ENABLED)
+alignas(16) u8 __nx_exception_stack[0x1000];
+u64 __nx_exception_stack_size = sizeof(__nx_exception_stack);
+
+extern "C" void __libnx_exception_handler(ThreadExceptionDump *ctx) {
+	static char crash_buf[2048];
+	int len = snprintf(crash_buf, sizeof(crash_buf),
+	    "\n=== CRASH DETECTED (Exception: 0x%x) ===\n"
+	    "PC : 0x%016llx\n"
+	    "LR : 0x%016llx\n"
+	    "SP : 0x%016llx\n"
+	    "FAR: 0x%016llx\n",
+	    ctx->error_desc,
+	    (unsigned long long)ctx->pc.x,
+	    (unsigned long long)ctx->lr.x,
+	    (unsigned long long)ctx->sp.x,
+	    (unsigned long long)ctx->far.x);
+
+	if (len > 0) {
+		svcOutputDebugString(crash_buf, (size_t)len);
+		fwrite(crash_buf, 1, (size_t)len, stderr);
+	}
+
+	fflush(stderr);
+}
+#endif
+
 int main(int argc, char *argv[]) {
+	nx::millis();
 	csrngInitialize();
 	socketInitializeDefault();
 	if (nxlinkStdio() < 0) {
@@ -140,6 +168,7 @@ int main(int argc, char *argv[]) {
 		free(setup_argv);
 	}
 
+	fflush(nullptr);
 	romfsExit();
 	socketExit();
 	csrngExit();

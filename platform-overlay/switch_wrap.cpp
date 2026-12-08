@@ -47,18 +47,22 @@ static int _log_write_cb(void *, const char *p_buf, size_t p_len) {
 	static uint64_t t0 = nx::millis();
 
 	if (s_log_file && p_len > 0) {
+		size_t chunk_start = 0;
 		for (size_t i = 0; i < p_len; i++) {
 			if (line_start) {
 				uint64_t ms = nx::millis() - t0;
 				fprintf(s_log_file, "[%4llu.%03llu] ", (unsigned long long)(ms / 1000), (unsigned long long)(ms % 1000));
 				line_start = false;
 			}
-			fputc(p_buf[i], s_log_file);
 			if (p_buf[i] == '\n') {
+				fwrite(p_buf + chunk_start, 1, i - chunk_start + 1, s_log_file);
+				chunk_start = i + 1;
 				line_start = true;
 			}
 		}
-		fflush(s_log_file);
+		if (chunk_start < p_len) {
+			fwrite(p_buf + chunk_start, 1, p_len - chunk_start, s_log_file);
+		}
 	}
 
 	return (int)p_len;

@@ -20,10 +20,12 @@ namespace nx {
 
 uint64_t millis() {
 #ifdef __SWITCH__
-	return armTicksToNs(armGetSystemTick()) / 1000000ULL;
+	static const uint64_t start_ms = armTicksToNs(armGetSystemTick()) / 1000000ULL;
+	return (armTicksToNs(armGetSystemTick()) / 1000000ULL) - start_ms;
 #else
 	using namespace std::chrono;
-	return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+	static const uint64_t start_ms = duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+	return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count() - start_ms;
 #endif
 }
 

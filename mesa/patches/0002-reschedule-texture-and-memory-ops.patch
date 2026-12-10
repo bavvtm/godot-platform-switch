@@ -1,0 +1,55 @@
+From 1a6dc3bd3c7b4fcfabd2398a422a7dd3a72250ef Mon Sep 17 00:00:00 2001
+From: bavvtm <bavvtm@outlook.com>
+Date: Wed, 9 Dec 2026 20:53:35 +0700
+Subject: [PATCH] reschedule texture and memory ops
+
+---
+ src/nouveau/compiler/nak/opt_instr_sched_common.rs | 6 ++++--
+ src/nouveau/compiler/nak_nir.c                     | 2 +-
+ 2 files changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/src/nouveau/compiler/nak/opt_instr_sched_common.rs b/src/nouveau/compiler/nak/opt_instr_sched_common.rs
+index d1e5553120b..c55d4675e01 100644
+--- a/src/nouveau/compiler/nak/opt_instr_sched_common.rs
++++ b/src/nouveau/compiler/nak/opt_instr_sched_common.rs
+@@ -285,12 +285,14 @@ pub fn estimate_variable_latency(sm: &ShaderModelInfo, op: &Op) -> u32 {
+         Op::Redux(_) | Op::R2UR(_) => 15,
+ 
+         // Texture ops
++        // Raise latency estimate for shared LPDDR4 on Tegra X1 (GM20B) so the
++        // scheduler places texture fetches earlier and hides memory latency.
+         Op::Tex(_)
+         | Op::Tld(_)
+         | Op::Tld4(_)
+         | Op::Tmml(_)
+         | Op::Txd(_)
+-        | Op::Txq(_) => 32,
++        | Op::Txq(_) => 200,
+ 
+         // Surface ops
+         Op::SuLd(_)
+@@ -315,7 +317,7 @@ pub fn estimate_variable_latency(sm: &ShaderModelInfo, op: &Op) -> u32 {
+         | Op::Ipa(_)
+         | Op::CCtl(_)
+         | Op::LdTram(_)
+-        | Op::MemBar(_) => 32,
++        | Op::MemBar(_) => 200,
+ 
+         // Control-flow ops
+         Op::WarpSync(_) => 16,
+diff --git a/src/nouveau/compiler/nak_nir.c b/src/nouveau/compiler/nak_nir.c
+index ffcbda04476..6cd180b8859 100644
+--- a/src/nouveau/compiler/nak_nir.c
++++ b/src/nouveau/compiler/nak_nir.c
+@@ -204,7 +204,7 @@ nak_optimize_nir(nir_shader *nir, const struct nak_compiler *nak)
+       LOOP_OPT(nir, nir_opt_cse);
+ 
+       nir_opt_peephole_select_options peephole_select_options = {
+-         .limit = 0,
++         .limit = 8,
+          .discard_ok = true,
+       };
+       LOOP_OPT_NOT_IDEMPOTENT(nir, nir_opt_peephole_select,
+-- 
+2.43.0
+

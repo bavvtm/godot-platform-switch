@@ -1,0 +1,43 @@
+From 7cb9f0672e1f969320e4f34b9009eb8a0ddb03f7 Mon Sep 17 00:00:00 2001
+From: bavvtm <bavvtm@outlook.com>
+Date: Thu, 10 Dec 2026 19:23:56 +0700
+Subject: [PATCH] allow disable ubo delta and shader cache keys via env
+
+---
+ src/nouveau/vulkan/nvk_device.c | 16 +++++++++++++++-
+ 1 file changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/src/nouveau/vulkan/nvk_device.c b/src/nouveau/vulkan/nvk_device.c
+index 2dcd1f2791c..535c8a4f12d 100644
+--- a/src/nouveau/vulkan/nvk_device.c
++++ b/src/nouveau/vulkan/nvk_device.c
+@@ -336,11 +336,25 @@ nvk_CreateDevice(VkPhysicalDevice physicalDevice,
+    init_dispatch_tables(dev);
+ 
+ #ifdef HAVE_SWITCH_PLATFORM
+-   dev->ubo_delta_enabled = true;
++   /* Port: NVK_SWITCH_DYN_UBO_DELTA=false turns the whole dynamic UBO delta
++    * path off (as the earlier "set 4 by differences" did). The app can also
++    * withdraw it at any bind through nvk_switch_set4.request.
++    */
++   dev->ubo_delta_enabled =
++      debug_get_bool_option("NVK_SWITCH_DYN_UBO_DELTA", true);
+ #endif
+ 
+    dev->vk.shader_ops = &nvk_device_shader_ops;
+    dev->vk.check_status = &nvk_device_check_status;
++#ifdef HAVE_SWITCH_PLATFORM
++   /* ME: NVK compiles every stage on its own, but the runtime's "optimized"
++    * (linked) partition hashes VS + FS into one cache key, so a new VS/FS
++    * pair recompiles both. Unlinked partitions give per-stage keys. */
++   if (debug_get_bool_option("NVK_SWITCH_STAGE_CACHE", false)) {
++      dev->vk.disable_lto = true;
++      fprintf(stderr, "[nvk] per-stage shader cache keys (NVK_SWITCH_STAGE_CACHE)\n");
++   }
++#endif
+ 
+    uint32_t queue_count = 0;
+    for (uint32_t i = 0; i < pCreateInfo->queueCreateInfoCount; i++)
+-- 
+2.43.0
+

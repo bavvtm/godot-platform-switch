@@ -132,6 +132,7 @@ def configure(env: "SConsEnvironment"):
     env.Append(CPPDEFINES=[
       "DEBUG_ENABLED",
       "DEBUG_MEMORY_ENABLED",
+      "ENABLE_NXLINK",
     ])
 
   if env["use_lto"]:

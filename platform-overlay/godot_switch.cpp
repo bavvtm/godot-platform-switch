@@ -14,9 +14,10 @@
 #define FB_WIDTH 1280
 #define FB_HEIGHT 720
 
-#if defined(__SWITCH__) && defined(DEBUG_ENABLED)
+#ifdef DEBUG_ENABLED
 alignas(16) u8 __nx_exception_stack[0x1000];
 u64 __nx_exception_stack_size = sizeof(__nx_exception_stack);
+static char s_crash_log_path[544] = "sdmc:/switch/godot_crash.log";
 
 extern "C" void __libnx_exception_handler(ThreadExceptionDump *ctx) {
 	static char crash_buf[2048];
@@ -35,6 +36,13 @@ extern "C" void __libnx_exception_handler(ThreadExceptionDump *ctx) {
 	if (len > 0) {
 		svcOutputDebugString(crash_buf, (size_t)len);
 		fwrite(crash_buf, 1, (size_t)len, stderr);
+
+		FILE *f = fopen(s_crash_log_path, "a");
+		if (f) {
+			fwrite(crash_buf, 1, (size_t)len, f);
+			fflush(f);
+			fclose(f);
+		}
 	}
 
 	fflush(stderr);
@@ -45,14 +53,21 @@ int main(int argc, char *argv[]) {
 	nx::millis();
 	csrngInitialize();
 	socketInitializeDefault();
-	if (nxlinkStdio() < 0) {
-		const char *arg0 = (argc > 0 && argv) ? *argv : nullptr;
-		nx::init_file_logging_from_argv(arg0);
-	} else {
+	if (nxlinkStdio() >= 0) {
 		setvbuf(stdout, nullptr, _IONBF, 0);
 		setvbuf(stderr, nullptr, _IONBF, 0);
 	}
 	romfsInit();
+
+#ifdef DEBUG_ENABLED
+	if (argc > 0 && argv && argv[0]) {
+		char app_dir[512];
+		nx::get_app_dir_from_argv(argv[0], app_dir, sizeof(app_dir));
+		nx::ensure_dir("sdmc:/switch");
+		nx::ensure_dir(app_dir);
+		snprintf(s_crash_log_path, sizeof(s_crash_log_path), "%s/godot_crash.log", app_dir);
+	}
+#endif
 
 	int apptype = appletGetAppletType();
 	if (apptype != AppletType_Application && apptype != AppletType_SystemApplication) {

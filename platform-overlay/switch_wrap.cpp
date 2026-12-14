@@ -39,40 +39,6 @@ static bool _has_arg(char *const *p_args, int p_count, const char *p_target) {
 	return false;
 }
 
-FILE *s_log_file = nullptr;
-
-static int _log_write_cb(void *, const char *p_buf, size_t p_len) {
-#ifdef __SWITCH__
-	static bool line_start = true;
-	static uint64_t t0 = nx::millis();
-
-	if (s_log_file && p_len > 0) {
-		size_t chunk_start = 0;
-		for (size_t i = 0; i < p_len; i++) {
-			if (line_start) {
-				uint64_t ms = nx::millis() - t0;
-				fprintf(s_log_file, "[%4llu.%03llu] ", (unsigned long long)(ms / 1000), (unsigned long long)(ms % 1000));
-				line_start = false;
-			}
-			if (p_buf[i] == '\n') {
-				fwrite(p_buf + chunk_start, 1, i - chunk_start + 1, s_log_file);
-				chunk_start = i + 1;
-				line_start = true;
-			}
-		}
-		if (chunk_start < p_len) {
-			fwrite(p_buf + chunk_start, 1, p_len - chunk_start, s_log_file);
-		}
-	}
-
-	return (int)p_len;
-#else
-	(void)p_buf;
-	(void)p_len;
-	return 0;
-#endif
-}
-
 static void _make_dir(const char *p_path) {
 #ifdef _WIN32
 	_mkdir(p_path);
@@ -121,31 +87,6 @@ void get_app_dir_from_argv(const char *p_argv0, char *r_dir, size_t p_len) {
 			*last_slash = '\0';
 		}
 	}
-}
-
-void init_file_logging_from_argv(const char *p_argv0) {
-#ifdef __SWITCH__
-	char app_dir[512];
-	get_app_dir_from_argv(p_argv0, app_dir, sizeof(app_dir));
-
-	ensure_dir("sdmc:/switch");
-	ensure_dir(app_dir);
-
-	char log_path[544];
-	snprintf(log_path, sizeof(log_path), "%s/logs.txt", app_dir);
-	s_log_file = fopen(log_path, "w");
-	if (s_log_file) {
-		FILE *stream = funopen(nullptr, nullptr, _log_write_cb, nullptr, nullptr);
-		if (stream) {
-			stdout = stream;
-			stderr = stream;
-			setvbuf(stdout, nullptr, _IONBF, 0);
-			setvbuf(stderr, nullptr, _IONBF, 0);
-		}
-	}
-#else
-	(void)p_argv0;
-#endif
 }
 
 static void _parse_args_file(const char *p_file_path, char ***r_list, int *r_count) {

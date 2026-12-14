@@ -17,7 +17,25 @@
 #endif
 
 #if defined(DEBUG_ENABLED) || defined(ENABLE_NXLINK)
+#include <cstdio>
+
+#if defined(__has_include) && __has_include("core/os/os.h") && __has_include("core/string/print_string.h")
+#include "core/os/os.h"
+#include "core/string/print_string.h"
+
+#define TRACE(fmt, ...)                                                                           \
+	do {                                                                                          \
+		char _trace_buf[512];                                                                     \
+		snprintf(_trace_buf, sizeof(_trace_buf), "%s: " fmt, __PRETTY_FUNCTION__, ##__VA_ARGS__); \
+		if (OS::get_singleton()) {                                                                \
+			print_line(_trace_buf);                                                               \
+		} else {                                                                                  \
+			printf("%s\n", _trace_buf);                                                           \
+		}                                                                                         \
+	} while (0)
+#else
 #define TRACE(fmt, ...) printf("%s: " fmt "\n", __PRETTY_FUNCTION__, ##__VA_ARGS__)
+#endif
 #else
 #define TRACE(fmt, ...) ((void)0)
 #endif
@@ -44,7 +62,7 @@ bool is_lite_model();
 bool is_docked();
 
 void ensure_dir(const char *p_path);
-void init_file_logging_from_argv(const char *p_argv0);
+void get_app_dir_from_argv(const char *p_argv0, char *r_dir, size_t p_len);
 
 int load_args_from_file(const char *p_argv0, char ***r_out_argv);
 int build_setup_args(int argc, char *argv[], char ***r_out_argv);

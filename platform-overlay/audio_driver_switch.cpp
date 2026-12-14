@@ -1,4 +1,5 @@
 #include "audio_driver_switch.h"
+#include "switch_wrap.h"
 
 #include "core/os/os.h"
 #include "core/config/project_settings.h"
@@ -135,9 +136,9 @@ Error AudioDriverSwitch::_init_device() {
 
 	initialized = true;
 #ifdef AUDREN_ENABLED
-	TRACE("Init AudRen (libnx) audio driver OK");
+	TRACE("Init AudRen audio driver OK (rate=%dHz, channels=%d, buffer_frames=%d)", SAMPLE_RATE, channels, BUFFER_FRAMES);
 #else
-	TRACE("Init audioout driver OK");
+	TRACE("Init audout audio driver OK (rate=%dHz, channels=%d, buffer_frames=%d)", SAMPLE_RATE, channels, BUFFER_FRAMES);
 #endif
 	return OK;
 }

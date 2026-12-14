@@ -45,6 +45,7 @@ RenderingContextDriver::SurfaceID RenderingContextDriverVulkanSwitch::surface_cr
 	Surface *surface = memnew(Surface);
 	surface->vk_surface = vk_surface;
 
+	TRACE("Vulkan VI surface created successfully.");
 	return SurfaceID(surface);
 }
 
@@ -56,6 +57,7 @@ void RenderingContextDriverVulkanSwitch::surface_destroy(SurfaceID p_surface) {
 	Surface *surface = reinterpret_cast<Surface *>(p_surface);
 	if (surface->vk_surface != VK_NULL_HANDLE) {
 		vkDestroySurfaceKHR(instance_get(), surface->vk_surface, get_allocation_callbacks(VK_OBJECT_TYPE_SURFACE_KHR));
+		TRACE("Vulkan VI surface destroyed.");
 	}
 	memdelete(surface);
 }

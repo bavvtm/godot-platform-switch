@@ -104,6 +104,7 @@ Error GLManager_Switch::initialize() {
 		return ERR_CANT_CREATE;
 	}
 
+	TRACE("Switch EGL %d.%d initialized (GLES 3.2 context created).", major, minor);
 	return OK;
 }
 
@@ -159,10 +160,12 @@ Error GLManager_Switch::window_create(DisplayServerEnums::WindowID p_window_id, 
 			return ERR_CANT_CREATE;
 		}
 		glad_loaded = true;
+		TRACE("GLAD loaded GLES: %s (%s)", (const char *)glGetString(GL_VERSION), (const char *)glGetString(GL_RENDERER));
 	}
 
 	win.in_use = true;
 	windows[p_window_id] = win;
+	TRACE("Window %d created (%dx%d).", (int)p_window_id, p_size.x, p_size.y);
 	return OK;
 }
 
@@ -189,6 +192,7 @@ void GLManager_Switch::window_resize(DisplayServerEnums::WindowID p_window_id, c
 		if (_create_window_surface(win) == OK) {
 			int interval = (vsync_mode == DisplayServerEnums::VSYNC_DISABLED) ? 0 : 1;
 			eglSwapInterval(display, interval);
+			TRACE("Window %d resized to %dx%d.", (int)p_window_id, p_size.x, p_size.y);
 		}
 	}
 }
@@ -249,7 +253,7 @@ void GLManager_Switch::swap_buffers() {
 	static uint64_t last_ms = 0;
 	uint64_t now = nx::millis();
 	if (last_ms != 0 && now - last_ms > 100) {
-		TRACE("[GL_MANAGER] Slow frame %llu ms\n", (unsigned long long)(now - last_ms));
+		TRACE("Slow frame %llu ms", (unsigned long long)(now - last_ms));
 	}
 	last_ms = now;
 #endif

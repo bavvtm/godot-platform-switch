@@ -43,6 +43,7 @@ void DisplayServerSwitch::_check_operation_mode() {
 
 		// 0: Handheld (720p), 1: Console / Docked (1080p)
 		Size2i new_size = (op_mode == 1) ? Size2i(1920, 1080) : Size2i(1280, 720);
+		TRACE("Operation mode changed: %s (%dx%d)", op_mode == 1 ? "Docked" : "Handheld", new_size.x, new_size.y);
 		window_set_size(new_size, DisplayServerEnums::MAIN_WINDOW_ID);
 	}
 }
@@ -238,6 +239,7 @@ void DisplayServerSwitch::virtual_keyboard_show(const String &p_existing_text, c
 	(void)p_cursor_end;
 
 	if (!nx::init_inline_keyboard(_on_inline_keyboard_event)) {
+		TRACE("Failed to initialize inline keyboard.");
 		return;
 	}
 
@@ -439,6 +441,10 @@ void DisplayServerSwitch::window_set_size(const Size2i p_size, DisplayServerEnum
 		return;
 	}
 
+#if defined(DEBUG_ENABLED) || defined(ENABLE_NXLINK)
+	uint64_t t_resize = nx::millis();
+#endif
+
 	main_window.size = p_size;
 
 #ifdef RD_ENABLED
@@ -469,9 +475,16 @@ void DisplayServerSwitch::window_set_size(const Size2i p_size, DisplayServerEnum
 	if (main_window.rect_changed_callback.is_valid()) {
 		main_window.rect_changed_callback.call(Rect2i(Point2i(0, 0), p_size));
 	}
+
+	TRACE("Window resized to %dx%d (+%llu ms)", p_size.x, p_size.y, (unsigned long long)(nx::millis() - t_resize));
 }
 
 DisplayServerSwitch::DisplayServerSwitch(const String &p_rendering_driver, DisplayServerEnums::VSyncMode p_vsync_mode, Error &r_error) {
+#if defined(DEBUG_ENABLED) || defined(ENABLE_NXLINK)
+	uint64_t t_init_start = nx::millis();
+	uint64_t t_step = t_init_start;
+#endif
+
 	rendering_driver = p_rendering_driver;
 	vsync_mode = p_vsync_mode;
 
@@ -514,6 +527,7 @@ DisplayServerSwitch::DisplayServerSwitch(const String &p_rendering_driver, Displ
 			} else
 #endif
 			{
+				TRACE("Unable to initialize Vulkan driver.");
 				r_error = ERR_CANT_CREATE;
 				if (p_rendering_driver == "vulkan") {
 					OS::get_singleton()->alert("Unable to initialize Vulkan driver");
@@ -526,20 +540,26 @@ DisplayServerSwitch::DisplayServerSwitch(const String &p_rendering_driver, Displ
 			wpd.window = main_window.nx_window;
 
 			if (rendering_context->window_create(DisplayServerEnums::MAIN_WINDOW_ID, &wpd) != OK) {
+				TRACE("Failed to create Vulkan window.");
 				memdelete(rendering_context);
 				rendering_context = nullptr;
 				r_error = ERR_CANT_CREATE;
 				return;
 			}
 #endif // VULKAN_ENABLED
+			TRACE("Vulkan context ready (+%llu ms)", (unsigned long long)(nx::millis() - t_step));
 		}
 	}
 #endif // RD_ENABLED
 
 #ifdef GLES3_ENABLED
 	if (rendering_driver == "opengl3") {
+#if defined(DEBUG_ENABLED) || defined(ENABLE_NXLINK)
+		t_step = nx::millis();
+#endif
 		gl_manager = memnew(GLManager_Switch);
 		if (gl_manager->initialize() != OK) {
+			TRACE("Failed to initialize GLManager_Switch.");
 			memdelete(gl_manager);
 			gl_manager = nullptr;
 			r_error = ERR_UNAVAILABLE;
@@ -547,6 +567,7 @@ DisplayServerSwitch::DisplayServerSwitch(const String &p_rendering_driver, Displ
 		}
 
 		if (gl_manager->window_create(DisplayServerEnums::MAIN_WINDOW_ID, main_window.nx_window, main_window.size) != OK) {
+			TRACE("Failed to create OpenGL window.");
 			memdelete(gl_manager);
 			gl_manager = nullptr;
 			r_error = ERR_CANT_CREATE;
@@ -555,13 +576,18 @@ DisplayServerSwitch::DisplayServerSwitch(const String &p_rendering_driver, Displ
 
 		gl_manager->set_vsync_mode(vsync_mode, DisplayServerEnums::MAIN_WINDOW_ID);
 		RasterizerGLES3::make_current(false);
+		TRACE("OpenGL ES 3 rasterizer ready (+%llu ms)", (unsigned long long)(nx::millis() - t_step));
 	}
 #endif
 
 #ifdef RD_ENABLED
 	if (rendering_context) {
+#if defined(DEBUG_ENABLED) || defined(ENABLE_NXLINK)
+		t_step = nx::millis();
+#endif
 		rendering_device = memnew(RenderingDevice);
 		if (rendering_device->initialize(rendering_context, DisplayServerEnums::MAIN_WINDOW_ID) != OK) {
+			TRACE("Failed to initialize RenderingDevice.");
 			memdelete(rendering_device);
 			rendering_device = nullptr;
 			rendering_context->window_destroy(DisplayServerEnums::MAIN_WINDOW_ID);
@@ -572,6 +598,7 @@ DisplayServerSwitch::DisplayServerSwitch(const String &p_rendering_driver, Displ
 		}
 		rendering_device->screen_create(DisplayServerEnums::MAIN_WINDOW_ID);
 		RendererCompositorRD::make_current();
+		TRACE("RenderingDevice & shaders ready (+%llu ms)", (unsigned long long)(nx::millis() - t_step));
 	}
 #endif // RD_ENABLED
 
@@ -581,6 +608,13 @@ DisplayServerSwitch::DisplayServerSwitch(const String &p_rendering_driver, Displ
 	hidInitializeTouchScreen();
 
 	Input::get_singleton()->set_event_dispatch_function(_dispatch_input_events);
+
+	TRACE("DisplayServerSwitch initialized (driver=%s, mode=%s, size=%dx%d, total +%llu ms)",
+	    rendering_driver.utf8().get_data(),
+	    docked ? "Docked" : "Handheld",
+	    main_window.size.x,
+	    main_window.size.y,
+	    (unsigned long long)(nx::millis() - t_init_start));
 
 	r_error = OK;
 }

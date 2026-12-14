@@ -1,4 +1,5 @@
 #include "joypad_switch.h"
+#include "switch_wrap.h"
 
 #include "core/math/math_defs.h"
 #include "core/os/os.h"
@@ -47,7 +48,12 @@ void JoypadSwitch::_init_vibration(int p_index) {
 	active_pad_style[p_index] = pad_style;
 
 	Result rc = hidInitializeVibrationDevices(vibration_handles[p_index], 2, (HidNpadIdType)pad_id, (HidNpadStyleTag)pad_style);
-	vibration_handle_count[p_index] = R_SUCCEEDED(rc) ? 2 : 0;
+	if (R_SUCCEEDED(rc)) {
+		vibration_handle_count[p_index] = 2;
+	} else {
+		vibration_handle_count[p_index] = 0;
+		TRACE("hidInitializeVibrationDevices failed for pad %d (style=0x%x): 0x%x", p_index, pad_style, rc);
+	}
 }
 
 void JoypadSwitch::_stop_vibration(int p_index) {
@@ -98,6 +104,7 @@ void JoypadSwitch::_init_sixaxis(int p_index) {
 		}
 	} else {
 		sixaxis_handle_count[p_index] = 0;
+		TRACE("hidGetSixAxisSensorHandles failed for pad %d (style=0x%x): 0x%x", p_index, pad_style, rc);
 	}
 }
 
@@ -142,8 +149,11 @@ void JoypadSwitch::process_pad() {
 			connected[index] = is_connected;
 			prev_buttons[index] = 0;
 			if (is_connected) {
+				TRACE("Joypad %d connected (handheld=%d, style=0x%x)",
+				    index, padIsHandheld(&pads[index]) ? 1 : 0, padGetStyleSet(&pads[index]));
 				input->joy_connection_changed(index, true, "Nintendo Switch Controller", "__SWITCH_GAMEPAD__");
 			} else {
+				TRACE("Joypad %d disconnected", index);
 				input->joy_connection_changed(index, false, "");
 			}
 		}

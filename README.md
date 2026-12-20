@@ -4,7 +4,7 @@ This repository contains a *Godot 4* platform targeting the Nintendo Switch arch
 
 > [!NOTE]
 > **EXPERIMENTAL BUILD**
-> Built and tested on real hardware (**Nintendo Switch Lite**) with real game.
+> Built and tested on real hardware (**Nintendo Switch Lite**) with real games (see [SHOWCASE.md](SHOWCASE.md)).
 > See [What's Working](#whats-working) below for supported features and things that still need testing.
 
 ## What's Working

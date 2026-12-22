@@ -31,6 +31,10 @@ void JoypadSwitch::_init_pad() {
 	button_map[HidNpadButton_Down] = JoyButton::DPAD_DOWN;
 	button_map[HidNpadButton_Left] = JoyButton::DPAD_LEFT;
 	button_map[HidNpadButton_Right] = JoyButton::DPAD_RIGHT;
+	button_map[HidNpadButton_LeftSL] = JoyButton::PADDLE1;
+	button_map[HidNpadButton_LeftSR] = JoyButton::PADDLE2;
+	button_map[HidNpadButton_RightSL] = JoyButton::PADDLE3;
+	button_map[HidNpadButton_RightSR] = JoyButton::PADDLE4;
 }
 
 void JoypadSwitch::_init_vibration(int p_index) {

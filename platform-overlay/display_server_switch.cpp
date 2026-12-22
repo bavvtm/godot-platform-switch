@@ -1,4 +1,5 @@
 #include "display_server_switch.h"
+#include "saltynx_manager.h"
 
 #include "core/config/project_settings.h"
 #include "core/input/input.h"
@@ -447,6 +448,12 @@ void DisplayServerSwitch::window_set_size(const Size2i p_size, DisplayServerEnum
 
 	main_window.size = p_size;
 
+#ifdef SALTYNX_ENABLED
+	if (SaltyNXManager::get_singleton()) {
+		SaltyNXManager::get_singleton()->set_resolution((uint32_t)p_size.x, (uint32_t)p_size.y);
+	}
+#endif
+
 #ifdef RD_ENABLED
 	if (rendering_context && rendering_device) {
 		rendering_device->screen_free(DisplayServerEnums::MAIN_WINDOW_ID);
@@ -609,6 +616,13 @@ DisplayServerSwitch::DisplayServerSwitch(const String &p_rendering_driver, Displ
 
 	Input::get_singleton()->set_event_dispatch_function(_dispatch_input_events);
 
+#ifdef SALTYNX_ENABLED
+	saltynx_manager = memnew(SaltyNXManager);
+	if (saltynx_manager->initialize() == OK) {
+		saltynx_manager->set_resolution((uint32_t)main_window.size.x, (uint32_t)main_window.size.y);
+	}
+#endif
+
 	TRACE("DisplayServerSwitch initialized (driver=%s, mode=%s, size=%dx%d, total +%llu ms)",
 	    rendering_driver.utf8().get_data(),
 	    docked ? "Docked" : "Handheld",
@@ -653,6 +667,13 @@ DisplayServerSwitch::~DisplayServerSwitch() {
 	if (gl_manager) {
 		memdelete(gl_manager);
 		gl_manager = nullptr;
+	}
+#endif
+
+#ifdef SALTYNX_ENABLED
+	if (saltynx_manager) {
+		memdelete(saltynx_manager);
+		saltynx_manager = nullptr;
 	}
 #endif
 

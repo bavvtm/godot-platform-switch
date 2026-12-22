@@ -92,6 +92,9 @@ if env["opengl3"]:
   env_glad.Prepend(CPPPATH=["#thirdparty/glad"])
   common_switch.append(env_glad.Object("#thirdparty/glad/gl.c"))
   
+if env["saltynx"]:
+  common_switch.append("saltynx_manager.cpp")
+  
 switch_objs = []
 for src in common_switch:
   if isinstance(src, str):

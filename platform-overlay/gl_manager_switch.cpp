@@ -2,6 +2,7 @@
 
 #ifdef GLES3_ENABLED
 
+#include "saltynx_manager.h"
 #include "switch_wrap.h"
 
 #include <EGL/egl.h>
@@ -246,6 +247,12 @@ void GLManager_Switch::swap_buffers() {
 			if (!eglSwapBuffers(display, win.egl_surface)) {
 				check_egl_error("eglSwapBuffers");
 			}
+
+#ifdef SALTYNX_ENABLED
+			if (SaltyNXManager::get_singleton()) {
+				SaltyNXManager::get_singleton()->on_frame(SaltyNXManager::API_EGL);
+			}
+#endif
 		}
 	}
 

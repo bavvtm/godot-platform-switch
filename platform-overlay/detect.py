@@ -66,6 +66,7 @@ def get_flags():
     "alsa": False,
     "audren": True,
     "pulseaudio": False,
+    "saltynx": True,
     "module_raycast_enabled": False,
     "module_jolt_physics_enabled": False, # disabled for now
     "module_lightmapper_rd_enabled": False,
@@ -165,6 +166,9 @@ def configure(env: "SConsEnvironment"):
     
   if env.get("audren", True):
     env.Append(CPPDEFINES=["AUDREN_ENABLED"])
+    
+  if env.get("saltynx", True):
+    env.Append(CPPDEFINES=["SALTYNX_ENABLED"])
     
   env.Prepend(CPPPATH=[f"#{platform_path}", f"#{platform_path}/shim"])
   env.Append(

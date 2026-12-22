@@ -1,10 +1,11 @@
 #include "os_switch.h"
+#include "display_server_switch.h"
+#include "saltynx_manager.h"
 #include "switch_wrap.h"
 
 #include "core/io/dir_access.h"
 #include "core/os/main_loop.h"
 #include "main/main.h"
-#include "display_server_switch.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -177,7 +178,7 @@ void OS_Switch::run() {
 	uint64_t t_boot = nx::millis();
 #endif
 	main_loop->initialize();
-	
+
 #if defined(DEBUG_ENABLED) || defined(ENABLE_NXLINK)
 	TRACE("MainLoop::initialize (+%llu ms)", (unsigned long long)(nx::millis() - t_boot));
 	t_boot = nx::millis();
@@ -214,6 +215,12 @@ void OS_Switch::run() {
 		if (Main::iteration()) {
 			break;
 		}
+
+#ifdef SALTYNX_ENABLED
+		if (SaltyNXManager::get_singleton() && get_current_rendering_driver_name() == "vulkan") {
+			SaltyNXManager::get_singleton()->on_frame(SaltyNXManager::API_VULKAN);
+		}
+#endif
 
 #if defined(DEBUG_ENABLED) || defined(ENABLE_NXLINK)
 		if (first_frame) {

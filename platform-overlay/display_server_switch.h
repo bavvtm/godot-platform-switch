@@ -18,6 +18,10 @@ class RenderingContextDriver;
 class RenderingDevice;
 #endif
 
+#ifdef SALTYNX_ENABLED
+class SaltyNXManager;
+#endif
+
 class DisplayServerSwitch : public DisplayServer {
 	GDSOFTCLASS(DisplayServerSwitch, DisplayServer);
 
@@ -62,6 +66,10 @@ private:
 
 #ifdef GLES3_ENABLED
 	GLManager_Switch *gl_manager = nullptr;
+#endif
+
+#ifdef SALTYNX_ENABLED
+	SaltyNXManager *saltynx_manager = nullptr;
 #endif
 
 	static DisplayServer *create_func(

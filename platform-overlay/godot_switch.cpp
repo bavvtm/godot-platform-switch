@@ -138,7 +138,7 @@ int main(int argc, char *argv[]) {
 		return 0;
 	}
 
-		int exit_code = EXIT_SUCCESS;
+	int exit_code = EXIT_SUCCESS;
 #if defined(DEBUG_ENABLED) || defined(ENABLE_NXLINK)
 	uint64_t last_ms;
 #endif

@@ -58,8 +58,9 @@ def get_flags():
   return {
     "arch": "arm64",
     "target": "template_debug",
-    "supported": ["threading", "vulkan", "opengl3"],
+    "supported": ["threading", "deko3d", "vulkan", "opengl3"],
     "disable_path_overrides": False,
+    "deko3d": True,
     "vulkan": True,
     "use_volk": False,
     "opengl3": True,
@@ -154,6 +155,13 @@ def configure(env: "SConsEnvironment"):
     
   if env.get("touch", True):
     env.Append(CPPDEFINES=["TOUCH_ENABLED"])
+    
+  if env.get("deko3d", True):
+    env.Append(CPPDEFINES=["DEKO3D_ENABLED", "RD_ENABLED"])
+    if env["target"] == "template_debug":
+      env.Append(LIBS=["deko3dd"])
+    else:
+      env.Append(LIBS=["deko3d"])
     
   if env.get("vulkan", True):
     env.Append(CPPDEFINES=["VULKAN_ENABLED", "RD_ENABLED", "VK_USE_PLATFORM_VI_NN"])

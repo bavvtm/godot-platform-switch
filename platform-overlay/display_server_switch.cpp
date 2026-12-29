@@ -7,6 +7,9 @@
 #include "servers/rendering/dummy/rasterizer_dummy.h"
 
 #ifdef RD_ENABLED
+#ifdef DEKO3D_ENABLED
+#include "rendering_context_driver_deko3d.h"
+#endif
 #ifdef VULKAN_ENABLED
 #include "rendering_context_driver_vulkan_switch.h"
 #endif
@@ -315,6 +318,9 @@ DisplayServer *DisplayServerSwitch::create_func(
 
 Vector<String> DisplayServerSwitch::get_rendering_drivers_func() {
 	Vector<String> drivers;
+#ifdef DEKO3D_ENABLED
+	drivers.push_back("deko3d");
+#endif
 #ifdef VULKAN_ENABLED
 	drivers.push_back("vulkan");
 #endif
@@ -463,11 +469,20 @@ void DisplayServerSwitch::window_set_size(const Size2i p_size, DisplayServerEnum
 			nwindowSetDimensions(main_window.nx_window, p_size.x, p_size.y);
 		}
 
+		if (rendering_driver == "vulkan") {
 #ifdef VULKAN_ENABLED
-		RenderingContextDriverVulkanSwitch::WindowPlatformData wpd;
-		wpd.window = main_window.nx_window;
-		rendering_context->window_create(DisplayServerEnums::MAIN_WINDOW_ID, &wpd);
+			RenderingContextDriverVulkanSwitch::WindowPlatformData wpd;
+			wpd.window = main_window.nx_window;
+			rendering_context->window_create(DisplayServerEnums::MAIN_WINDOW_ID, &wpd);
 #endif
+		} else if (rendering_driver == "deko3d") {
+#ifdef DEKO3D_ENABLED
+			RenderingContextDriverDeko3D::WindowPlatformData wpd;
+			wpd.nwindow = main_window.nx_window;
+			rendering_context->window_create(DisplayServerEnums::MAIN_WINDOW_ID, &wpd);
+#endif
+		}
+
 		rendering_device->screen_create(DisplayServerEnums::MAIN_WINDOW_ID);
 		window_set_vsync_mode(vsync_mode, DisplayServerEnums::MAIN_WINDOW_ID);
 	}
@@ -515,11 +530,16 @@ DisplayServerSwitch::DisplayServerSwitch(const String &p_rendering_driver, Displ
 	}
 
 #ifdef RD_ENABLED
-#ifdef VULKAN_ENABLED
 	if (rendering_driver == "vulkan") {
+#ifdef VULKAN_ENABLED
 		rendering_context = memnew(RenderingContextDriverVulkanSwitch);
+#endif
+	} else if (rendering_driver == "deko3d") {
+#ifdef DEKO3D_ENABLED
+		rendering_context = memnew(RenderingContextDriverDeko3D);
+#endif
 	}
-#endif // VULKAN_ENABLED
+
 	if (rendering_context) {
 		if (rendering_context->initialize() != OK) {
 			memdelete(rendering_context);
@@ -527,34 +547,42 @@ DisplayServerSwitch::DisplayServerSwitch(const String &p_rendering_driver, Displ
 #ifdef GLES3_ENABLED
 			bool fallback_to_opengl3 = GLOBAL_GET("rendering/rendering_device/fallback_to_opengl3");
 			if (fallback_to_opengl3 && rendering_driver != "opengl3") {
-				TRACE("Vulkan failed! switching to OpenGL 3");
+				TRACE("%s failed! switching to OpenGL 3", rendering_driver.utf8().get_data());
 				rendering_driver = "opengl3";
 				OS::get_singleton()->set_current_rendering_method("gl_compatibility", OS::RENDERING_SOURCE_FALLBACK);
 				OS::get_singleton()->set_current_rendering_driver_name(rendering_driver, OS::RENDERING_SOURCE_FALLBACK);
 			} else
 #endif
 			{
-				TRACE("Unable to initialize Vulkan driver.");
+				TRACE("Unable to initialize %s driver.", rendering_driver.utf8().get_data());
 				r_error = ERR_CANT_CREATE;
-				if (p_rendering_driver == "vulkan") {
-					OS::get_singleton()->alert("Unable to initialize Vulkan driver");
-				}
+				OS::get_singleton()->alert(vformat("Unable to initialize %s driver", rendering_driver));
 				return;
 			}
 		} else {
+			Error win_err = ERR_UNAVAILABLE;
+			if (rendering_driver == "vulkan") {
 #ifdef VULKAN_ENABLED
-			RenderingContextDriverVulkanSwitch::WindowPlatformData wpd;
-			wpd.window = main_window.nx_window;
+				RenderingContextDriverVulkanSwitch::WindowPlatformData wpd;
+				wpd.window = main_window.nx_window;
+				win_err = rendering_context->window_create(DisplayServerEnums::MAIN_WINDOW_ID, &wpd);
+#endif
+			} else if (rendering_driver == "deko3d") {
+#ifdef DEKO3D_ENABLED
+				RenderingContextDriverDeko3D::WindowPlatformData wpd;
+				wpd.nwindow = main_window.nx_window;
+				win_err = rendering_context->window_create(DisplayServerEnums::MAIN_WINDOW_ID, &wpd);
+#endif
+			}
 
-			if (rendering_context->window_create(DisplayServerEnums::MAIN_WINDOW_ID, &wpd) != OK) {
-				TRACE("Failed to create Vulkan window.");
+			if (win_err != OK) {
+				TRACE("Failed to create %s window.", rendering_driver.utf8().get_data());
 				memdelete(rendering_context);
 				rendering_context = nullptr;
 				r_error = ERR_CANT_CREATE;
 				return;
 			}
-#endif // VULKAN_ENABLED
-			TRACE("Vulkan context ready (+%llu ms)", (unsigned long long)(nx::millis() - t_step));
+			TRACE("%s context ready (+%llu ms)", rendering_driver.utf8().get_data(), (unsigned long long)(nx::millis() - t_step));
 		}
 	}
 #endif // RD_ENABLED

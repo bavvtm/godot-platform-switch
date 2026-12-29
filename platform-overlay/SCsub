@@ -81,6 +81,12 @@ def process_splash_png(target, source, env):
 splash_bin = "romfs/applet_splash.rgba.z"
 if not os.path.exists(splash_bin):
   env.Command(splash_bin, "applet_splash.png", env.Action(process_splash_png, "Converting $SOURCE to compressed RGBA"))
+  
+if env["deko3d"]:
+  common_switch.extend([
+    "rendering_context_driver_deko3d.cpp",
+    "rendering_device_driver_deko3d.cpp",
+  ])
 
 if env["vulkan"]:
   common_switch.append("rendering_context_driver_vulkan_switch.cpp")
